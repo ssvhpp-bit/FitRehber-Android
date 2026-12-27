@@ -10,7 +10,7 @@ Native Android WebView shell for the offline-first FitRehber workout planner. Th
 
 ## Build
 
-Open this project in Android Studio or run `gradle assembleDebug` with Android SDK 36 installed. The installable debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+Open this project in Android Studio or run `./gradlew assembleDebug` with Android SDK 36 installed. The installable debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
 Each push to `main` builds an APK artifact in GitHub Actions. Published GitHub releases also attach `FitRehber-Pro.apk`.
 

@@ -1,8 +1,8 @@
 # FitRehber Pro for Android
 
-Native Android WebView shell for the offline-first FitRehber workout planner. The app includes optional program tabs, workout days, set tracking, rest timer, long-press program/day/exercise reordering with selected-item highlighting, an expanded 68-exercise catalog with offline movement visuals, in-app saved video links, and a muscular arm-and-dumbbell icon.
+Native Android WebView shell for the offline-first FitRehber workout planner. The app includes program tabs, set weight and repetition tracking, an automatic per-exercise rest timer, workout history and calendar, body measurements, favorites, equipment filters, and JSON backup and restore. Data stays on the device unless exported.
 
-The program cards and Form view show real movement visuals for all 68 catalog entries. The library shows a compact, fully fitted thumbnail beside every movement name. GIF-supported movements appear as embedded offline animations in Form; remaining movements show two-position image pairs. Source and license credits are included in `app/src/main/assets/exercise-images/credits.json` and `EXERCISE_IMAGE_CREDITS.txt`.
+The program cards, library and Form view show bundled movement visuals. Some images depict related variations rather than exact matches. Hyperextension includes an animated GIF; other bundled GIF files may contain only a single frame. Source and license credits are included in `app/src/main/assets/exercise-images/credits.json` and `EXERCISE_IMAGE_CREDITS.txt`. Links open in a separate in-app browser without access to the backup interface; direct saved GIF and video URLs can be displayed in Form.
 
 ## Compatibility
 
@@ -14,8 +14,10 @@ The program cards and Form view show real movement visuals for all 68 catalog en
 
 Open this project in Android Studio or run `./gradlew assembleDebug` with Android SDK 36 installed. The installable debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
-Each push to `main` builds an APK artifact in GitHub Actions. Published GitHub releases also attach `FitRehber-Pro.apk`.
+GitHub Actions builds a debug artifact for testing if signing secrets are absent. A release requires `FITREHBER_KEYSTORE_BASE64` (base64-encoded keystore), `FITREHBER_KEYSTORE_PASSWORD`, `FITREHBER_KEY_ALIAS`, and `FITREHBER_KEY_PASSWORD` as GitHub Actions secrets. Never commit or cache a signing key. Back up the key securely outside CI: losing it prevents signing compatible app updates.
+
+The signing key previously generated in the Actions cache with a published password should be treated as compromised. Replace it with a new, securely held key before releasing. APKs signed with a different key cannot update the installed app in place. Export a JSON backup from the installed app before uninstalling, if that version supports backup; otherwise existing local data may be lost.
 
 ## Install
 
-Download the APK from the latest GitHub release, open it on Android, and approve installation when Android asks. The APK is debug-signed for direct installation; it is not a Play Store release.
+Open a verified APK on Android and follow the device's installation prompts. Signing an APK does not guarantee Play Protect approval. Exported backups contain personal workout and measurement data; store and share them carefully.

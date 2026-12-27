@@ -25,42 +25,46 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
-      - name: Restore persistent release signing key
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/fitrehber-release.jks
-          key: fitrehber-release-keystore-v1
-      - name: Create release signing key if needed
+      - name: Restore release signing key from secrets
+        env:
+          SIGNING_KEY: ${{ secrets.FITREHBER_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.FITREHBER_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.FITREHBER_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.FITREHBER_KEY_PASSWORD }}
         run: |
-          mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/fitrehber-release.jks" ]; then
-            keytool -genkeypair -v \
-              -keystore "$HOME/.android/fitrehber-release.jks" \
-              -storepass fitrehber-release \
-              -keypass fitrehber-release \
-              -alias fitrehber \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=FitRehber, OU=Mobile, O=FitRehber, L=Istanbul, S=Istanbul, C=TR"
+          if [ -n "$SIGNING_KEY" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            umask 077
+            printf '%s' "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/fitrehber-release.jks"
+            echo "APK_FILE=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_ENV"
+            echo "BUILD_TASK=assembleRelease" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            echo "::error::Release signing secrets are not configured. See README.md."
+            exit 1
+          else
+            echo "::warning::Release signing secrets are not configured; building a debug APK for testing only."
+            echo "APK_FILE=app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+            echo "BUILD_TASK=assembleDebug" >> "$GITHUB_ENV"
           fi
       - name: Install Android SDK
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Build installable APK
         env:
-          FITREHBER_KEYSTORE: /home/runner/.android/fitrehber-release.jks
-          FITREHBER_KEYSTORE_PASSWORD: fitrehber-release
-          FITREHBER_KEY_ALIAS: fitrehber
-          FITREHBER_KEY_PASSWORD: fitrehber-release
-        run: ./gradlew --no-daemon assembleRelease
+          FITREHBER_KEYSTORE_PASSWORD: ${{ secrets.FITREHBER_KEYSTORE_PASSWORD }}
+          FITREHBER_KEY_ALIAS: ${{ secrets.FITREHBER_KEY_ALIAS }}
+          FITREHBER_KEY_PASSWORD: ${{ secrets.FITREHBER_KEY_PASSWORD }}
+        run: |
+          if [ "$BUILD_TASK" = "assembleRelease" ]; then
+            export FITREHBER_KEYSTORE="$RUNNER_TEMP/fitrehber-release.jks"
+          fi
+          ./gradlew --no-daemon "$BUILD_TASK"
       - name: Verify APK signing
         run: |
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK_FILE"
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: FitRehber-Android
-          path: app/build/outputs/apk/release/app-release.apk
+          path: ${{ env.APK_FILE }}
           if-no-files-found: error
       - name: Attach APK to published release
         if: github.event_name == 'release'

@@ -37,6 +37,15 @@ featureStyle.textContent = `
 .calendar-grid button.has-workout{outline:2px solid var(--green)}
 .calendar-grid button.selected{background:var(--blue)}
 .feature-note{font-size:12px;color:var(--muted)}
+.measurement-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.measurement-pair label{display:block}
+.measurement-pair input{margin-top:3px}
+.program-tab-wrap,.day-chip-wrap{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
+.delete-chip{padding:5px 8px;color:#fca5a5;border:1px solid var(--border);border-radius:9px;background:var(--surface2)}
+.program-add-workout{width:100%;margin:4px 0 10px}
+.history-entry .row{align-items:flex-start;gap:10px}
+.history-entry .row>b{flex:1}
+.history-cancel{min-width:28px;padding:1px 8px;color:#ef4444;font-size:18px;line-height:1}
 `;
 document.head.append(featureStyle);
 
@@ -107,11 +116,39 @@ document.getElementById('pause').onclick = () => {
 };
 
 const baseRenderProgram = renderProgram;
+let addToActiveDay = false;
 renderProgram = function () {
   baseRenderProgram();
+  const programTabs = document.getElementById('programTabs');
+  Array.from(programTabs.querySelectorAll('.program-tab:not(.program-add)')).forEach((tab, index) => {
+    const program = state.programs[index];
+    if (!program || !program.id.startsWith('custom-program-')) return;
+    const remove = document.createElement('button');
+    remove.className = 'delete-chip';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', program.name + ' programını sil');
+    remove.onclick = () => deleteProgram(program.id);
+    const wrapper = document.createElement('span');
+    wrapper.className = 'program-tab-wrap';
+    tab.before(wrapper); wrapper.append(tab, remove);
+  });
+  const dayStrip = document.getElementById('days');
+  Array.from(dayStrip.querySelectorAll('.chip')).forEach((chip, index) => {
+    const target = activeProgram().days[index];
+    if (!target || !target.id.startsWith('custom-')) return;
+    const remove = document.createElement('button');
+    remove.className = 'delete-chip';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', target.name + ' gününü sil');
+    remove.onclick = () => deleteDay(target.id);
+    const wrapper = document.createElement('span');
+    wrapper.className = 'day-chip-wrap';
+    chip.before(wrapper); wrapper.append(chip, remove);
+  });
   const d = day();
-  if (!d) return;
+  if (!d) { addProgramExerciseButton(); return; }
   const workout = document.getElementById('workout');
+  addProgramExerciseButton(workout);
   const complete = document.createElement('button');
   complete.className = 'primary';
   complete.textContent = 'Antrenmanı tamamla';
@@ -168,27 +205,59 @@ renderProgram = function () {
       note.textContent = 'Önceki: ' + previous.sets.map(s => (s.weight == null ? '—' : s.weight + ' kg') + ' × ' + (s.reps == null ? '—' : s.reps)).join(' · ');
       grid.before(note);
     }
-    const rest = document.createElement('label');
-    rest.className = 'rest-setting feature-note';
-    rest.textContent = 'Dinlenme (sn)';
-    const input = document.createElement('input');
-    input.type = 'number'; input.min = '10'; input.max = '1800'; input.step = '10';
-    input.value = state.restTimes[ex.id] || 90;
-    input.setAttribute('aria-label', name + ' dinlenme süresi');
-    input.onchange = () => {
-      const value = Number(input.value);
-      if (!Number.isInteger(value) || value < 10 || value > 1800) {
-        input.value = state.restTimes[ex.id] || 90;
-        toast('Dinlenme süresi 10–1800 saniye olmalı');
-        return;
-      }
-      state.restTimes[ex.id] = value;
-      save();
-    };
-    rest.append(input);
-    card.querySelector('.exercise-actions').before(rest);
   });
 };
+function addProgramExerciseButton(parent) {
+  const button = document.createElement('button');
+  button.className = 'primary program-add-workout';
+  button.textContent = '＋ Kütüphaneden hareket ekle';
+  button.onclick = () => {
+    if (!day()) { toast('Önce bu programa bir gün ekleyin'); document.querySelector('[data-view="create"]').click(); return; }
+    addToActiveDay = true;
+    document.querySelector('[data-view="library"]').click();
+    document.getElementById('search').focus();
+  };
+  (parent || document.getElementById('workout')).prepend(button);
+}
+function deleteDay(dayId) {
+  const program = activeProgram();
+  const index = program.days.findIndex(item => item.id === dayId);
+  if (index < 0 || !dayId.startsWith('custom-')) return;
+  const target = program.days[index];
+  if (!confirm('“' + target.name + '” gününü ve bu güne ait set işaretlerini silmek istiyor musunuz?')) return;
+  const previous = JSON.parse(JSON.stringify(state));
+  const previousActiveDay = active;
+  const deletingActiveDay = active === dayId;
+  program.days.splice(index, 1);
+  Object.keys(state.checks).forEach(k => { if (k.startsWith(dayId + '|')) delete state.checks[k]; });
+  const detailPrefix = JSON.stringify([program.id, dayId]).slice(0, -1) + ',';
+  Object.keys(state.setDetails).forEach(k => { if (k.startsWith(detailPrefix)) delete state.setDetails[k]; });
+  if (deletingActiveDay || !program.days.some(item => item.id === active)) active = program.days[0]?.id || '';
+  if (!save()) { state = previous; active = previousActiveDay; }
+  renderProgram(); populate(document.getElementById('daySelect'));
+}
+function deleteProgram(programId) {
+  if (!programId.startsWith('custom-program-')) return;
+  const index = state.programs.findIndex(item => item.id === programId);
+  if (index < 0) return;
+  const target = state.programs[index];
+  if (!confirm('“' + target.name + '” programı ve günleri silinsin mi? Antrenman geçmişi korunur.')) return;
+  const previous = JSON.parse(JSON.stringify(state));
+  const previousActiveProgramId = activeProgramId;
+  const previousDay = active;
+  target.days.forEach(d => {
+    Object.keys(state.checks).forEach(k => { if (k.startsWith(d.id + '|')) delete state.checks[k]; });
+    const prefix = JSON.stringify([programId, d.id]).slice(0, -1) + ',';
+    Object.keys(state.setDetails).forEach(k => { if (k.startsWith(prefix)) delete state.setDetails[k]; });
+  });
+  state.programs.splice(index, 1);
+  if (activeProgramId === programId) {
+    activeProgramId = state.programs[0].id;
+    active = state.programs[0].days[0]?.id || '';
+  }
+  if (!save()) { state = previous; activeProgramId = previousActiveProgramId; active = previousDay; }
+  renderProgram(); populate(document.getElementById('daySelect'));
+}
 
 function finishWorkout(d) {
   const exercises = d.exercises.map((name, i) => ({
@@ -202,9 +271,19 @@ function finishWorkout(d) {
   if (!exercises.length) { toast('Önce tamamladığınız setleri işaretleyin'); return; }
   if (!confirm('Antrenman geçmişe kaydedilsin ve bu günün setleri sıfırlansın mı?')) return;
   const before = JSON.parse(JSON.stringify(state));
-  state.history.push({date: new Date().toISOString(), program: activeProgram().name, day: d.name, exercises});
-  Object.keys(state.checks).forEach(k => { if (k.indexOf(d.id + '|') === 0) delete state.checks[k]; });
+  const checkPrefix = d.id + '|';
   const prefix = detailPrefix(d);
+  state.history.push({
+    date: new Date().toISOString(),
+    program: activeProgram().name,
+    day: d.name,
+    exercises,
+    programId: activeProgramId,
+    dayId: d.id,
+    checkSnapshot: Object.fromEntries(Object.entries(state.checks).filter(([key]) => key.startsWith(checkPrefix))),
+    setDetailsSnapshot: Object.fromEntries(Object.entries(state.setDetails).filter(([key]) => key.startsWith(prefix)))
+  });
+  Object.keys(state.checks).forEach(k => { if (k.indexOf(d.id + '|') === 0) delete state.checks[k]; });
   Object.keys(state.setDetails).forEach(k => { if (k.indexOf(prefix) === 0) delete state.setDetails[k]; });
   if (!save()) { state = before; renderProgram(); return; }
   renderProgram(); renderHistory(); toast('Antrenman kaydedildi');
@@ -246,17 +325,48 @@ function renderHistory() {
   if (!entries.length) { const empty = document.createElement('p'); empty.textContent = 'Bu seçimde tamamlanmış antrenman yok.'; list.append(empty); return; }
   entries.forEach(session => {
     const card = document.createElement('div'); card.className = 'card history-entry';
+    const top = document.createElement('div'); top.className = 'row';
     const title = document.createElement('b');
     const date = new Date(session.date);
     title.textContent = (Number.isNaN(date.getTime()) ? session.date : date.toLocaleDateString('tr-TR')) + ' · ' + session.program + ' / ' + session.day;
+    const cancel = document.createElement('button'); cancel.className = 'smallbtn danger history-cancel'; cancel.textContent = '×';
+    cancel.setAttribute('aria-label', session.day + ' antrenman kaydını iptal et');
+    cancel.title = 'Antrenmanı iptal et';
+    cancel.onclick = () => cancelWorkout(session);
     const items = document.createElement('ul');
     (session.exercises || []).forEach(ex => {
       const li = document.createElement('li');
       li.textContent = ex.name + ': ' + (ex.sets || []).map(s => (s.weight == null ? '—' : s.weight + ' kg') + ' × ' + (s.reps == null ? '—' : s.reps)).join(', ');
       items.append(li);
     });
-    card.append(title, items); list.append(card);
+    top.append(title, cancel); card.append(top, items); list.append(card);
   });
+}
+function cancelWorkout(session) {
+  const index = state.history.indexOf(session);
+  if (index < 0) return;
+  const program = state.programs.find(item => item.id === session.programId);
+  const workoutDay = program?.days.find(item => item.id === session.dayId);
+  const canRestore = !!(workoutDay && session.checkSnapshot && session.setDetailsSnapshot);
+  if (!confirm(canRestore
+    ? 'Bu antrenmanı iptal etmek istiyor musunuz? Kayıt silinir ve set işaretleri geri yüklenir.'
+    : 'Bu antrenmanı iptal etmek istiyor musunuz?')) return;
+  const previous = JSON.parse(JSON.stringify(state));
+  state.history.splice(index, 1);
+  if (canRestore) {
+    const checkPrefix = session.dayId + '|';
+    Object.entries(session.checkSnapshot).forEach(([key, value]) => {
+      if (key.startsWith(checkPrefix) && !Object.prototype.hasOwnProperty.call(state.checks, key)) state.checks[key] = value;
+    });
+    const detailPrefix = JSON.stringify([session.programId, session.dayId]).slice(0, -1) + ',';
+    Object.entries(session.setDetailsSnapshot).forEach(([key, value]) => {
+      if (key.startsWith(detailPrefix) && !Object.prototype.hasOwnProperty.call(state.setDetails, key)) state.setDetails[key] = value;
+    });
+  }
+  if (!save()) { state = previous; return; }
+  renderHistory();
+  if (canRestore) renderProgram();
+  toast(canRestore ? 'Antrenman iptal edildi ve setler geri yüklendi' : 'Antrenman kaydı silindi');
 }
 
 let libraryMode = 'all', equipment = 'all';
@@ -289,6 +399,20 @@ renderLibrary = function () {
     if (!ex) return;
     const matchesMode = libraryMode === 'all' || (libraryMode === 'favorites' ? state.favorites.includes(ex.id) : state.recent.includes(ex.id));
     card.hidden = !matchesMode || (equipment !== 'all' && equipmentOf(ex.name) !== equipment);
+    const add = card.querySelector('.library-card-actions .smallbtn:not(.favorite)');
+    if (addToActiveDay && add) {
+      add.textContent = '+ Bu güne ekle';
+      add.onclick = () => {
+        const target = day();
+        if (!target) { addToActiveDay = false; toast('Önce programa bir gün ekleyin'); return; }
+        target.exercises.push(ex.name);
+        if (!save()) { target.exercises.pop(); return; }
+        addToActiveDay = false;
+        renderProgram();
+        document.querySelector('[data-view="program"]').click();
+        toast(ex.name + ' güne eklendi');
+      };
+    }
     const favorite = document.createElement('button'); favorite.className = 'smallbtn favorite';
     favorite.textContent = state.favorites.includes(ex.id) ? '★' : '☆';
     favorite.setAttribute('aria-label', ex.name + (state.favorites.includes(ex.id) ? ' favorilerden çıkar' : ' favorilere ekle'));
@@ -301,6 +425,10 @@ renderLibrary = function () {
   if (libraryMode === 'recent') cards.sort((a,b) => state.recent.indexOf(names.find(x => a.querySelector('.exercise-name').textContent === x.name + ' · ' + x.category)?.id) - state.recent.indexOf(names.find(x => b.querySelector('.exercise-name').textContent === x.name + ' · ' + x.category)?.id)).forEach(card => list.append(card));
   document.getElementById('count').textContent = cards.filter(card => !card.hidden).length + ' hareket gösteriliyor';
 };
+document.querySelectorAll('.tabs button').forEach(button => button.addEventListener('click', () => {
+  if (button.dataset.view === 'library') renderLibrary();
+  else addToActiveDay = false;
+}));
 const baseOpenExercise = openExercise;
 openExercise = function (ex) {
   state.recent = [ex.id, ...state.recent.filter(id => id !== ex.id)].slice(0, 15);
@@ -334,7 +462,16 @@ document.querySelector('[data-view="history"]').addEventListener('click', render
 
 const measurementFields = [
   ['weight', 'Kilo (kg)'], ['waist', 'Bel (cm)'], ['chest', 'Göğüs (cm)'],
-  ['hips', 'Kalça (cm)'], ['arm', 'Kol (cm)'], ['thigh', 'Bacak (cm)']
+  ['shoulder', 'Omuz (cm)'], ['hips', 'Kalça (cm)']
+];
+const measurementPairs = [
+  [['armLeft', 'Sol kol (cm)'], ['armRight', 'Sağ kol (cm)']],
+  [['legLeft', 'Sol bacak (cm)'], ['legRight', 'Sağ bacak (cm)']]
+];
+const measurementDisplayFields = [
+  ...measurementFields,
+  ...measurementPairs.flat(),
+  ['arm', 'Kol (eski kayıt)'], ['thigh', 'Bacak (eski kayıt)']
 ];
 function renderMeasurements() {
   const content = document.getElementById('measurementContent');
@@ -348,16 +485,22 @@ function renderMeasurements() {
   const date = document.createElement('input'); date.type = 'date'; date.required = true; date.value = localDateKey(new Date());
   dateLabel.append(date); form.append(dateLabel);
   const inputs = {};
-  measurementFields.forEach(([key, text]) => {
+  const addMeasurementInput = (key, text, container) => {
     const label = document.createElement('label'); label.textContent = text;
     const input = document.createElement('input'); input.type = 'number'; input.min = '0.1'; input.max = '1000'; input.step = '0.1'; input.inputMode = 'decimal';
-    label.append(input); form.append(label); inputs[key] = input;
+    label.append(input); container.append(label); inputs[key] = input;
+  };
+  measurementFields.forEach(([key, text]) => addMeasurementInput(key, text, form));
+  measurementPairs.forEach(pair => {
+    const group = document.createElement('div'); group.className = 'measurement-pair';
+    pair.forEach(([key, text]) => addMeasurementInput(key, text, group));
+    form.append(group);
   });
   const submit = document.createElement('button'); submit.className = 'primary'; submit.type = 'submit'; submit.textContent = 'Ölçüleri kaydet'; form.append(submit);
   form.onsubmit = event => {
     event.preventDefault();
     const values = {};
-    for (const [field] of measurementFields) {
+    for (const [field] of [...measurementFields, ...measurementPairs.flat()]) {
       if (inputs[field].value === '') continue;
       const value = Number(inputs[field].value);
       if (!Number.isFinite(value) || value <= 0 || value > 1000) { toast('Geçerli bir ölçü girin'); return; }
@@ -378,7 +521,9 @@ function renderMeasurements() {
     remove.onclick = () => { if (!confirm('Bu ölçüm silinsin mi?')) return; const removed = state.measurements.splice(index, 1)[0]; if (!save()) { state.measurements.splice(index, 0, removed); return; } renderMeasurements(); };
     top.append(title, remove); card.append(top);
     const values = document.createElement('p'); values.className = 'feature-note';
-    values.textContent = measurementFields.filter(([key]) => item.values[key] != null).map(([key,text]) => text.replace(/ \((.+)\)/, ': ' + item.values[key] + ' $1')).join(' · ');
+    values.textContent = measurementDisplayFields.filter(([key]) => item.values[key] != null).map(([key,text]) =>
+      text.split(' (')[0] + ': ' + item.values[key] + (key === 'weight' ? ' kg' : ' cm')
+    ).join(' · ');
     card.append(values); content.append(card);
   });
 }
@@ -418,7 +563,10 @@ function validBackup(data) {
     optionalMap(s.restTimes, value => Number.isInteger(value) && value >= 10 && value <= 1800) &&
     (!s.history || (Array.isArray(s.history) && s.history.every(h => h && typeof h.date === 'string' &&
       typeof h.program === 'string' && typeof h.day === 'string' && Array.isArray(h.exercises) &&
-      h.exercises.every(ex => ex && typeof ex.name === 'string' && Array.isArray(ex.sets) && ex.sets.every(set => record(set) && numericOrNull(set.weight) && numericOrNull(set.reps)))))) &&
+      h.exercises.every(ex => ex && typeof ex.name === 'string' && Array.isArray(ex.sets) && ex.sets.every(set => record(set) && numericOrNull(set.weight) && numericOrNull(set.reps))) &&
+      (h.programId == null || typeof h.programId === 'string') && (h.dayId == null || typeof h.dayId === 'string') &&
+      optionalMap(h.checkSnapshot, value => typeof value === 'boolean') &&
+      optionalMap(h.setDetailsSnapshot, value => record(value) && numericOrNull(value.weight) && numericOrNull(value.reps))))) &&
     optionalStringArray(s.favorites) && optionalStringArray(s.recent) &&
     (s.measurements == null || (Array.isArray(s.measurements) && s.measurements.every(item => item && typeof item.date === 'string' && record(item.values) && Object.values(item.values).every(value => typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 1000))));
 }

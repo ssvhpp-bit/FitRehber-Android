@@ -8,6 +8,26 @@
     "sourceImage": "Dumbbell-flys-1.png",
     "modification": "Recolored and composed as the FitRehber launcher icon"
   },
+  "realExerciseImageSources": {
+    "source": "https://github.com/ArelliGoutham/exercise-database",
+    "RepDB": "https://github.com/RepDB/exercise-dataset",
+    "freeExerciseDb": "https://github.com/yuhonas/free-exercise-db",
+    "licenses": "CC0/public-domain content and RepDB in-app attribution content",
+    "movements": [
+      "single-arm-dumbbell-row",
+      "pullaround",
+      "pendlay-row",
+      "face-pull",
+      "farmer-s-carry",
+      "wrist-curl",
+      "bulgarian-split-squat",
+      "plank",
+      "cable-crunch",
+      "russian-twist",
+      "dead-bug",
+      "mountain-climbers"
+    ]
+  },
   "images": {
     "Incline Dumbbell Press": [
       "still_unsorted/Dumbbell-incline-bench-press-1.png",

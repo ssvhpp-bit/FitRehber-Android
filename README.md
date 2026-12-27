@@ -2,7 +2,7 @@
 
 Native Android WebView shell for the offline-first FitRehber workout planner. The app includes optional program tabs, workout days, set tracking, rest timer, long-press program/day/exercise reordering with selected-item highlighting, an expanded 68-exercise catalog with offline movement visuals, in-app saved video links, and a muscular arm-and-dumbbell icon.
 
-The program cards and Form view show movement visuals for all 68 catalog entries. Fifty-six use openly licensed exercise images by Everkinetic; twelve additional movements use exercise-specific inline SVG illustrations. The hyperextension visual is an animated GIF, and image pairs show starting and ending positions. Source and license credits for the licensed images are included in `app/src/main/assets/exercise-images/credits.json` and `EXERCISE_IMAGE_CREDITS.txt` under CC BY-SA 3.0 Unported.
+The program cards and Form view show real movement visuals for all 68 catalog entries. The library shows a compact, fully fitted thumbnail beside every movement name. GIF-supported movements appear as embedded offline animations in Form; remaining movements show two-position image pairs. Source and license credits are included in `app/src/main/assets/exercise-images/credits.json` and `EXERCISE_IMAGE_CREDITS.txt`.
 
 ## Compatibility
 

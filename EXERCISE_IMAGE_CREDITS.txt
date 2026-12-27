@@ -19,3 +19,14 @@ starting and ending exercise positions.
 The FitRehber launcher icon (app/src/main/res/drawable-nodpi/fitr_icon.png)
 is a recolored adaptation of Dumbbell-flys-1.png by Everkinetic and is
 distributed under the same CC BY-SA 3.0 Unported license.
+
+Additional real exercise images
+==============================
+
+The 12 previously missing movements use image pairs bundled from the
+Exercise Database project, which aggregates CC0/public-domain free-exercise-db
+and RepDB exercise assets. RepDB is used in-app with attribution.
+
+Exercise Database: https://github.com/ArelliGoutham/exercise-database
+Free Exercise Database: https://github.com/yuhonas/free-exercise-db
+RepDB: https://github.com/RepDB/exercise-dataset

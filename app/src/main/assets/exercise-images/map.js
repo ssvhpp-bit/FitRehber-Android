@@ -221,5 +221,53 @@ const exerciseImageMap = {
   "ab-wheel-rollout": [
     "exercise-images/still_unsorted/Ab-rollout-1.gif",
     "exercise-images/still_unsorted/Ab-rollout-2.gif"
+  ],
+  "single-arm-dumbbell-row": [
+    "exercise-images/real/single-arm-dumbbell-row/0.webp",
+    "exercise-images/real/single-arm-dumbbell-row/1.webp"
+  ],
+  "pullaround": [
+    "exercise-images/real/pullaround/0.jpg",
+    "exercise-images/real/pullaround/1.jpg"
+  ],
+  "pendlay-row": [
+    "exercise-images/real/pendlay-row/0.webp",
+    "exercise-images/real/pendlay-row/1.webp"
+  ],
+  "face-pull": [
+    "exercise-images/real/face-pull/0.jpg",
+    "exercise-images/real/face-pull/1.jpg"
+  ],
+  "farmer-s-carry": [
+    "exercise-images/real/farmer-s-carry/0.jpg",
+    "exercise-images/real/farmer-s-carry/1.jpg"
+  ],
+  "wrist-curl": [
+    "exercise-images/real/wrist-curl/0.webp",
+    "exercise-images/real/wrist-curl/1.webp"
+  ],
+  "bulgarian-split-squat": [
+    "exercise-images/real/bulgarian-split-squat/0.webp",
+    "exercise-images/real/bulgarian-split-squat/1.webp"
+  ],
+  "plank": [
+    "exercise-images/real/plank/0.jpg",
+    "exercise-images/real/plank/1.jpg"
+  ],
+  "cable-crunch": [
+    "exercise-images/real/cable-crunch/0.jpg",
+    "exercise-images/real/cable-crunch/1.jpg"
+  ],
+  "russian-twist": [
+    "exercise-images/real/russian-twist/0.jpg",
+    "exercise-images/real/russian-twist/1.jpg"
+  ],
+  "dead-bug": [
+    "exercise-images/real/dead-bug/0.jpg",
+    "exercise-images/real/dead-bug/1.jpg"
+  ],
+  "mountain-climbers": [
+    "exercise-images/real/mountain-climbers/0.jpg",
+    "exercise-images/real/mountain-climbers/1.jpg"
   ]
 };

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="FitR, dumbbell kaldıran kaslı kol">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#111827"/>
+      <stop offset="1" stop-color="#03050a"/>
+    </linearGradient>
+    <linearGradient id="arm" x1=".2" y1="0" x2=".8" y2="1">
+      <stop stop-color="#ff5367"/>
+      <stop offset="1" stop-color="#c81035"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#54c8ff"/>
+      <stop offset="1" stop-color="#1765f5"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M52 197 256 58l204 139v162L256 474 52 359Z" fill="#0c1423"/>
+  <rect x="143" y="127" width="226" height="34" rx="17" fill="url(#blue)"/>
+  <rect x="112" y="105" width="49" height="77" rx="12" fill="url(#blue)"/>
+  <rect x="351" y="105" width="49" height="77" rx="12" fill="url(#blue)"/>
+  <path d="M110 339c-20-53 3-100 47-120 37-17 71-5 93 21 17-17 28-38 31-61l5-37c2-18 17-30 34-27 17 3 26 18 23 35l-8 48c-5 28-19 53-41 71 35 5 66 29 82 62l27 57c11 23-1 47-26 52l-147 28c-41 8-94-31-120-78Z" fill="url(#arm)"/>
+  <path d="M166 264c22-15 45-14 63 2m-72 27c18-9 36-10 52-3m100-49c-11 12-25 20-40 23" fill="none" stroke="#8f102b" stroke-width="13" stroke-linecap="round"/>
+  <text x="256" y="467" text-anchor="middle" font-family="Arial,sans-serif" font-size="72" font-weight="900" letter-spacing="-3" fill="#f7f8fc">Fit<tspan fill="#3b82f6">R</tspan></text>
+</svg>

@@ -1,2 +1,19 @@
-# FitRehber-Android
-FitRehber Pro Android app
+# FitRehber Pro for Android
+
+Native Android WebView shell for the offline-first FitRehber workout planner. The app includes the 56-exercise catalog, workout days, set tracking, a rest timer, saved video links, and the FitR dumbbell/arm icon.
+
+## Compatibility
+
+- Minimum Android version: Android 7.0 (API 24)
+- Target SDK: 35; built against SDK 36
+- Uses the device's Android System WebView; internet is only needed to open external video links.
+
+## Build
+
+Open this project in Android Studio or run `gradle assembleDebug` with Android SDK 36 installed. The installable debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+
+Each push to `main` builds an APK artifact in GitHub Actions. Published GitHub releases also attach `FitRehber-Pro.apk`.
+
+## Install
+
+Download the APK from the latest GitHub release, open it on Android, and approve installation when Android asks. The APK is debug-signed for direct installation; it is not a Play Store release.

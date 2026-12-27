@@ -25,18 +25,42 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+      - name: Restore persistent release signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/fitrehber-release.jks
+          key: fitrehber-release-keystore-v1
+      - name: Create release signing key if needed
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/fitrehber-release.jks" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/fitrehber-release.jks" \
+              -storepass fitrehber-release \
+              -keypass fitrehber-release \
+              -alias fitrehber \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=FitRehber, OU=Mobile, O=FitRehber, L=Istanbul, S=Istanbul, C=TR"
+          fi
       - name: Install Android SDK
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Build installable APK
-        run: ./gradlew --no-daemon assembleDebug
+        env:
+          FITREHBER_KEYSTORE: /home/runner/.android/fitrehber-release.jks
+          FITREHBER_KEYSTORE_PASSWORD: fitrehber-release
+          FITREHBER_KEY_ALIAS: fitrehber
+          FITREHBER_KEY_PASSWORD: fitrehber-release
+        run: ./gradlew --no-daemon assembleRelease
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: FitRehber-Android
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
       - name: Attach APK to published release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" app/build/outputs/apk/debug/app-debug.apk#FitRehber-Pro.apk --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" app/build/outputs/apk/release/app-release.apk#FitRehber-Pro.apk --clobber

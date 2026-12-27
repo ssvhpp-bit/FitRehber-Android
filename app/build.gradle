@@ -6,11 +6,32 @@ android {
     namespace "com.fitrehber.app"
     compileSdk 36
 
+    def releaseKeystore = System.getenv("FITREHBER_KEYSTORE")
+    signingConfigs {
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("FITREHBER_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("FITREHBER_KEY_ALIAS")
+                keyPassword System.getenv("FITREHBER_KEY_PASSWORD")
+            }
+        }
+    }
+
     defaultConfig {
         applicationId "com.fitrehber.app"
         minSdk 24
         targetSdk 35
-        versionCode 10
-        versionName "1.0.9"
+        versionCode 11
+        versionName "1.0.10"
+    }
+
+    buildTypes {
+        release {
+            if (releaseKeystore) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+        }
     }
 }

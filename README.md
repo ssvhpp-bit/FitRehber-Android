@@ -1,6 +1,8 @@
 # FitRehber Pro for Android
 
-Native Android WebView shell for the offline-first FitRehber workout planner. The app includes optional program tabs, workout days, set tracking, rest timer, long-press program/day/exercise reordering with selected-item highlighting, an expanded 68-exercise catalog with offline movement illustrations, in-app saved video links, and a muscular arm-and-dumbbell icon.
+Native Android WebView shell for the offline-first FitRehber workout planner. The app includes optional program tabs, workout days, set tracking, rest timer, long-press program/day/exercise reordering with selected-item highlighting, an expanded 68-exercise catalog with offline movement visuals, in-app saved video links, and a muscular arm-and-dumbbell icon.
+
+The program cards and Form view bundle openly licensed exercise position images for 56 movements; the hyperextension visual is an animated GIF. The other bundled image sets show starting and ending positions. Source and license credits are included in `app/src/main/assets/exercise-images/credits.json` and `EXERCISE_IMAGE_CREDITS.txt`. Images are credited to Everkinetic under CC BY-SA 3.0 Unported.
 
 ## Compatibility
 

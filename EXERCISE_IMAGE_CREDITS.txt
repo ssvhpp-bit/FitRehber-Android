@@ -1,0 +1,21 @@
+Exercise movement images
+========================
+
+The exercise position images bundled in app/src/main/assets/exercise-images/
+are by Everkinetic and are distributed under the Creative Commons
+Attribution-ShareAlike 3.0 Unported license (CC BY-SA 3.0).
+
+Source repository, pinned to the imported revision:
+https://github.com/chaosbastler/opentraining-exercises/tree/03aa2b3370064b519a53c6cebe22b4c74ed960fc
+
+License:
+https://creativecommons.org/licenses/by-sa/3.0/
+
+The original exercise image files are included without changes. Per-exercise
+source file paths are listed in app/src/main/assets/exercise-images/credits.json.
+The Hyperextension image is an animated GIF; the other image pairs show
+starting and ending exercise positions.
+
+The FitRehber launcher icon (app/src/main/res/drawable-nodpi/fitr_icon.png)
+is a recolored adaptation of Dumbbell-flys-1.png by Everkinetic and is
+distributed under the same CC BY-SA 3.0 Unported license.

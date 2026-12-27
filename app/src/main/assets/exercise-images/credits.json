@@ -1,0 +1,236 @@
+{
+  "source": "https://github.com/chaosbastler/opentraining-exercises/tree/03aa2b3370064b519a53c6cebe22b4c74ed960fc",
+  "author": "Everkinetic",
+  "license": "CC BY-SA 3.0 Unported",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "applicationIcon": {
+    "file": "app/src/main/res/drawable-nodpi/fitr_icon.png",
+    "sourceImage": "Dumbbell-flys-1.png",
+    "modification": "Recolored and composed as the FitRehber launcher icon"
+  },
+  "images": {
+    "Incline Dumbbell Press": [
+      "still_unsorted/Dumbbell-incline-bench-press-1.png",
+      "still_unsorted/Dumbbell-incline-bench-press-2.png"
+    ],
+    "Flat Barbell Press": [
+      "Bench-press-1.png",
+      "Bench-press-2.png"
+    ],
+    "Decline Machine Press": [
+      "still_unsorted/Decline-chest-press-1.png",
+      "still_unsorted/Decline-chest-press-2.png"
+    ],
+    "Cable Crossover": [
+      "still_unsorted/Cable-crossover-1.png",
+      "still_unsorted/Cable-crossover-2.png"
+    ],
+    "Dips (Göğüs)": [
+      "Bench-dips-1.png",
+      "Bench-dips-2.png"
+    ],
+    "Dumbbell Fly": [
+      "Dumbbell-flys-1.png",
+      "Dumbbell-flys-2.png"
+    ],
+    "Incline Cable Fly": [
+      "still_unsorted/Incline-cable-flyes-1.png",
+      "still_unsorted/Incline-cable-flyes-2.png"
+    ],
+    "Chest Press Machine": [
+      "still_unsorted/Incline-chest-press-1.png",
+      "still_unsorted/Incline-chest-press-2.png"
+    ],
+    "Push-up": [
+      "Push-up-1.png",
+      "Push-up-2.png"
+    ],
+    "Lat Pulldown": [
+      "still_unsorted/Wide-grip-lat-pull-down-1.gif",
+      "still_unsorted/Wide-grip-lat-pull-down-2.gif"
+    ],
+    "Chest Supported Row": [
+      "still_unsorted/Bent-over-rear-delt-row-with-head-on-bench-1.png",
+      "still_unsorted/Bent-over-rear-delt-row-with-head-on-bench-2.png"
+    ],
+    "Pull-up": [
+      "still_unsorted/Chin-ups-1.png",
+      "still_unsorted/Chin-ups-2.png"
+    ],
+    "Seated Cable Row": [
+      "still_unsorted/Cable-seated-rows-1.png",
+      "still_unsorted/Cable-seated-rows-2.png"
+    ],
+    "Barbell Row": [
+      "still_unsorted/Reverse-grip-bent-over-rows-1.png",
+      "still_unsorted/Reverse-grip-bent-over-rows-2.png"
+    ],
+    "T-Bar Row": [
+      "T-bar-row-1.png",
+      "T-bar-row-2.png"
+    ],
+    "Straight-Arm Pulldown": [
+      "still_unsorted/Straight-arm-push-down-1.png",
+      "still_unsorted/Straight-arm-push-down-2.png"
+    ],
+    "Hyperextension": [
+      "still_unsorted/Roman_chair_(hyperextension)_animation.gif"
+    ],
+    "Lateral Raise": [
+      "Dumbbell-lateral-raises-1.png",
+      "Dumbbell-lateral-raises-2.png"
+    ],
+    "Reverse Pec Deck": [
+      "still_unsorted/Cable-seated-rear-lateral-raise-1.png",
+      "still_unsorted/Cable-seated-rear-lateral-raise-2.png"
+    ],
+    "Arnold Press": [
+      "Arnold-press-1.png",
+      "Arnold-press-2.png"
+    ],
+    "Upright Row": [
+      "Barbell-upright-rows-1.png",
+      "Barbell-upright-rows-2.png"
+    ],
+    "Cable Lateral Raise": [
+      "still_unsorted/Bent-over-cable-lateral-raises-1.png",
+      "still_unsorted/Bent-over-cable-lateral-raises-2.png"
+    ],
+    "Front Raise": [
+      "Dumbbell-front-raises-1.png",
+      "Dumbbell-front-raises-2.png"
+    ],
+    "Overhead Press": [
+      "still_unsorted/Seated-military-shoulder-press-1.png",
+      "still_unsorted/Seated-military-shoulder-press-2.png"
+    ],
+    "Shrug": [
+      "Barbell-shrugs-1.png",
+      "Barbell-shrugs-2.png"
+    ],
+    "Incline Laterals": [
+      "Lying-rear-lateral-raise-1.png",
+      "Lying-rear-lateral-raise-2.png"
+    ],
+    "Incline Dumbbell Curl": [
+      "still_unsorted/Alternate-incline-curl-1.gif",
+      "still_unsorted/Alternate-incline-curl-2.gif"
+    ],
+    "Hammer Curl": [
+      "still_unsorted/Alternate-hammer-curl-1.gif",
+      "still_unsorted/Alternate-hammer-curl-2.gif"
+    ],
+    "EZ-Bar Curl": [
+      "still_unsorted/Ez-bar-curl-1.gif",
+      "still_unsorted/Ez-bar-curl-2.gif"
+    ],
+    "Preacher Curl": [
+      "still_unsorted/Preacher-curl-1.gif",
+      "still_unsorted/Preacher-curl-2.gif"
+    ],
+    "Concentration Curl": [
+      "Concentration-curls-1.png",
+      "Concentration-curls-2.png"
+    ],
+    "Cable Curl": [
+      "High-cable-curls-1.png",
+      "High-cable-curls-2.png"
+    ],
+    "Spider Curl": [
+      "Spider-curl-1.png",
+      "Spider-curl-2.png"
+    ],
+    "Overhead Triceps Extension": [
+      "still_unsorted/Standing-overhead-triceps-extension-1.gif",
+      "still_unsorted/Standing-overhead-triceps-extension-2.gif"
+    ],
+    "Rope Pushdown": [
+      "still_unsorted/Triceps-pushdown-with-rope-1.gif",
+      "still_unsorted/Triceps-pushdown-with-rope-2.gif"
+    ],
+    "Close-Grip Bench Press": [
+      "still_unsorted/Close-grip-bench-press-1.gif",
+      "still_unsorted/Close-grip-bench-press-2.gif"
+    ],
+    "Single-Arm Cable Extension": [
+      "still_unsorted/Single-arm-supinated-triceps-extension-1.gif",
+      "still_unsorted/Single-arm-supinated-triceps-extension-2.gif"
+    ],
+    "Skullcrusher": [
+      "still_unsorted/Decline-close-grip-bench-to-skull-crusher-1.gif",
+      "still_unsorted/Decline-close-grip-bench-to-skull-crusher-2.gif"
+    ],
+    "Triceps Kickback": [
+      "Triceps-kickback-1.png",
+      "Triceps-kickback-2.png"
+    ],
+    "Dips (Triceps)": [
+      "Tricep-dips-1.gif",
+      "Tricep-dips-2.gif"
+    ],
+    "Single-Arm Pushdown": [
+      "still_unsorted/Standing-one-arm-low-pulley-triceps-extension-1.gif",
+      "still_unsorted/Standing-one-arm-low-pulley-triceps-extension-2.gif"
+    ],
+    "Reverse Wrist Curl": [
+      "Reverse-plate-curls-1.png",
+      "Reverse-plate-curls-2.png"
+    ],
+    "Squat": [
+      "Squats-1.png",
+      "Squats-2.png"
+    ],
+    "Leg Press": [
+      "Leg-press-1-1024x670.png",
+      "Leg-press-2-1024x670.png"
+    ],
+    "Romanian Deadlift": [
+      "still_unsorted/Dead-lifts-1.png",
+      "still_unsorted/Dead-lifts-2.png"
+    ],
+    "Leg Extension": [
+      "still_unsorted/Leg-extensions-1-672x1024.png",
+      "still_unsorted/Leg-extensions-2-672x1024.png"
+    ],
+    "Leg Curl": [
+      "still_unsorted/Seated-leg-curl-1.png",
+      "still_unsorted/Seated-leg-curl-2.png"
+    ],
+    "Calf Raise": [
+      "still_unsorted/Standing-calf-raises-1.gif",
+      "still_unsorted/Standing-calf-raises-2.gif"
+    ],
+    "Good Morning": [
+      "still_unsorted/Good-mornings-1.png",
+      "still_unsorted/Good-mornings-2.png"
+    ],
+    "Seated Leg Curl": [
+      "still_unsorted/Seated-leg-curl-1.png",
+      "still_unsorted/Seated-leg-curl-2.png"
+    ],
+    "Toe Press": [
+      "still_unsorted/Calves-press-on-leg-machine-1.gif",
+      "still_unsorted/Calves-press-on-leg-machine-2.gif"
+    ],
+    "Hanging Leg Raise": [
+      "Leg-raises-1.png",
+      "Leg-raises-2.png"
+    ],
+    "Knee Raise": [
+      "Bent-knee-hip-raise-1.png",
+      "Bent-knee-hip-raise-2.png"
+    ],
+    "Bicycle Crunch": [
+      "Cross-body-crunch-1.png",
+      "Cross-body-crunch-2.png"
+    ],
+    "Side Plank": [
+      "Side-plank-1.png",
+      "Side-plank-2.png"
+    ],
+    "Ab Wheel Rollout": [
+      "still_unsorted/Ab-rollout-1.gif",
+      "still_unsorted/Ab-rollout-2.gif"
+    ]
+  }
+}

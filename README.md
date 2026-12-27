@@ -1,6 +1,6 @@
 # FitRehber Pro for Android
 
-Native Android WebView shell for the offline-first FitRehber workout planner. The app includes the 56-exercise catalog, workout days, set tracking, a rest timer, saved video links, and the FitR dumbbell/arm icon.
+Native Android WebView shell for the offline-first FitRehber workout planner. The app includes the 56-exercise catalog, workout days, set tracking, rest timer, swipe-based day and exercise reordering, in-app saved video links, and the FitR dumbbell/arm icon.
 
 ## Compatibility
 

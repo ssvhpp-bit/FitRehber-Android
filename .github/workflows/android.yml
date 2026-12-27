@@ -53,6 +53,9 @@ jobs:
           FITREHBER_KEY_ALIAS: fitrehber
           FITREHBER_KEY_PASSWORD: fitrehber-release
         run: ./gradlew --no-daemon assembleRelease
+      - name: Verify APK signing
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:

@@ -11,6 +11,7 @@
   let notificationRefreshTimer = 0;
   let notificationFadeTimer = 0;
   let lastNotificationCount = null;
+  let pendingNotificationBadge = false;
   let feedFilter = 'new';
   let lastPromptIndex = -1;
   let hiddenChatsUnlocked = false;
@@ -204,19 +205,27 @@
       closeAvatarPreview();
     }
   });
-  async function refreshNotificationBadge() {
+  async function refreshNotificationBadge(forceShow = false) {
     try {
       const count = Number(await cloud.notificationCount());
       const badge = document.querySelector('#socialNotificationButton .notification-badge');
-      if (!badge) { lastNotificationCount = count; return; }
-      if (count === lastNotificationCount) return;
+      const changed = count !== lastNotificationCount;
       lastNotificationCount = count;
-      clearTimeout(notificationFadeTimer);
+      if (!badge) {
+        if (count > 0 && changed) pendingNotificationBadge = true;
+        if (!count) pendingNotificationBadge = false;
+        return;
+      }
       if (!count) {
+        clearTimeout(notificationFadeTimer);
+        pendingNotificationBadge = false;
         badge.hidden = true;
         badge.classList.remove('is-fading');
         return;
       }
+      if (!changed && !forceShow && !pendingNotificationBadge) return;
+      clearTimeout(notificationFadeTimer);
+      pendingNotificationBadge = false;
       badge.textContent = count > 99 ? '99+' : String(count);
       badge.hidden = false;
       badge.classList.remove('is-fading');
@@ -225,9 +234,9 @@
       if (socialContent.isConnected) showMessage(socialContent, `Bildirimler alınamadı: ${errorText(error)}`, true);
     }
   }
-  function startNotificationRefresh() {
+  function startNotificationRefresh(forceShow = false) {
+    refreshNotificationBadge(forceShow);
     if (!notificationRefreshTimer) {
-      refreshNotificationBadge();
       notificationRefreshTimer = setInterval(refreshNotificationBadge, 30_000);
     }
   }
@@ -529,6 +538,7 @@
       if (notificationRefreshTimer) clearInterval(notificationRefreshTimer);
       notificationRefreshTimer = 0;
       lastNotificationCount = null;
+      pendingNotificationBadge = false;
       paintAuth(socialContent);
       return;
     }
@@ -537,18 +547,20 @@
     const titles = {feed: 'FitCrew', nearby: 'Yakındakiler', friends: 'Arkadaşlar', messages: 'Mesajlar', notifications: 'Bildirimler', profile: 'Profilim'};
     const title = node('b', socialView === 'feed' ? 'social-brand cloud-grow' : 'social-page-title cloud-grow', titles[socialView] || 'FitCrew');
     const viewContent = node('main', 'social-body');
-    const notificationButton = button('🔔', () => {
-      socialView = 'notifications';
-      renderSocial();
-    }, 'cloud-icon social-notification-button');
-    notificationButton.id = 'socialNotificationButton';
-    notificationButton.setAttribute('aria-label', 'Bildirimleri aç');
-    const notificationBadge = node('span', 'notification-badge');
-    notificationBadge.hidden = true;
-    notificationBadge.setAttribute('aria-hidden', 'true');
-    notificationButton.append(notificationBadge);
-    if (socialView === 'feed') top.append(notificationButton, title);
-    else top.append(title);
+    top.append(title);
+    if (socialView === 'feed') {
+      const notificationButton = button('🔔', () => {
+        socialView = 'notifications';
+        renderSocial();
+      }, 'cloud-icon social-notification-button');
+      notificationButton.id = 'socialNotificationButton';
+      notificationButton.setAttribute('aria-label', 'Bildirimleri aç');
+      const notificationBadge = node('span', 'notification-badge');
+      notificationBadge.hidden = true;
+      notificationBadge.setAttribute('aria-hidden', 'true');
+      notificationButton.append(notificationBadge);
+      top.append(notificationButton);
+    }
     if (socialView === 'profile') {
       const accountActions = node('div', 'social-account-actions');
       const settings = button('⚙', () => document.getElementById('settingsButton').click(), 'cloud-icon');
@@ -573,10 +585,9 @@
       accountActions.append(settings, signOut);
       top.append(accountActions);
     }
-    if (socialView !== 'feed') top.append(notificationButton);
     header.append(top);
     socialContent.append(header, viewContent);
-    startNotificationRefresh();
+    startNotificationRefresh(socialView === 'feed' && pendingNotificationBadge);
     let profile;
     try { profile = await cloud.profile(); }
     catch (error) { showMessage(viewContent, `${errorText(error)} SQL kurulum dosyasını Supabase SQL Editor’da çalıştırın.` , true); return; }

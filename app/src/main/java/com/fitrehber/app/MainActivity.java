@@ -125,6 +125,7 @@ public final class MainActivity extends Activity {
         webView.addJavascriptInterface(new PhotoViewerBridge(), "FitRehberUi");
         webView.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         setContentView(webView);
+        if (Build.VERSION.SDK_INT >= 35) webView.requestApplyInsets();
         webView.loadUrl("file:///android_asset/index.html");
         captureAuthLink(getIntent());
     }

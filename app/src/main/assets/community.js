@@ -51,7 +51,6 @@
   #social .notification-badge[hidden]{display:none}
   #social .social-account-actions{display:flex;flex-direction:column;align-items:center;gap:0;flex:none}
   #social .social-account-actions .cloud-icon{padding:1px 8px}
-  #social .social-account-actions .social-signout{width:34px;height:30px;padding:1px;background:transparent;color:#666;font-size:20px}
   #social .social-body{padding:10px 15px 20px;max-width:560px;margin:0 auto}
   #social .cloud-card{background:#fff;border:1px solid #f0f0f0;border-radius:13px;padding:13px;margin:9px 0;color:#171717}
   #social .cloud-small,#social .cloud-info{color:#777}
@@ -566,24 +565,7 @@
       const accountActions = node('div', 'social-account-actions');
       const settings = button('⚙', () => document.getElementById('settingsButton').click(), 'cloud-icon');
       settings.setAttribute('aria-label', 'Uygulama ayarlarını aç');
-      const signOut = button('⇥', async () => {
-        let presenceError = '';
-        try {
-          stopNearbyRefresh();
-          if (presenceTimer) clearInterval(presenceTimer);
-          presenceTimer = 0;
-          try { await cloud.clearPresence(); }
-          catch (error) { presenceError = errorText(error); }
-          hiddenChatsUnlocked = false;
-          await cloud.signOut();
-          await renderSocial();
-          await renderCoach();
-          if (presenceError) showMessage(socialContent, `Çevrimiçi durumu temizlenemedi: ${presenceError}`, true);
-        }
-        catch (error) { showMessage(header, errorText(error), true); }
-      }, 'cloud-icon social-signout');
-      signOut.setAttribute('aria-label', 'Çıkış yap');
-      accountActions.append(settings, signOut);
+      accountActions.append(settings);
       top.append(accountActions);
     }
     header.append(top);
@@ -1784,5 +1766,18 @@
       if (link.share_measurements) await cloud.shareMeasurements(state.measurements);
       if (link.share_workouts) await cloud.shareWorkouts(state.history);
     }
+  };
+  window.fitRehberSignOut = async function () {
+    stopNearbyRefresh();
+    if (presenceTimer) clearInterval(presenceTimer);
+    presenceTimer = 0;
+    let presenceError = '';
+    try { await cloud.clearPresence(); }
+    catch (error) { presenceError = errorText(error); }
+    hiddenChatsUnlocked = false;
+    await cloud.signOut();
+    await renderSocial();
+    await renderCoach();
+    return presenceError;
   };
 })();

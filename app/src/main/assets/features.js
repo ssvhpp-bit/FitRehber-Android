@@ -678,7 +678,21 @@ async function renderAccountSettings() {
     const email = document.createElement('p');
     email.className = 'muted';
     email.textContent = user.email || 'Hesap e-postası';
-    accountPanel.append(email);
+    const signOut = document.createElement('button');
+    signOut.className = 'danger';
+    signOut.textContent = 'Çıkış yap';
+    signOut.onclick = async () => {
+      signOut.disabled = true;
+      try {
+        const presenceError = await window.fitRehberSignOut();
+        await renderAccountSettings();
+        if (presenceError) toast(`Çevrimiçi durumu temizlenemedi: ${presenceError}`);
+      } catch (error) {
+        signOut.disabled = false;
+        toast(error.message || 'Çıkış yapılamadı');
+      }
+    };
+    accountPanel.append(email, signOut);
     area.append(accountPanel);
 
     const passwordPanel = document.createElement('div');

@@ -249,6 +249,7 @@
     const profileCard = node('details', 'cloud-card');
     const profileSummary = node('summary', 'cloud-name', `Profilim · @${profile.username}`);
     const profileForm = node('form', 'cloud-form');
+    profileForm.append(node('p', 'cloud-info', 'Profil fotoğrafın ve profil bilgilerin sosyal alanda görünür.'));
     const avatarPicker = node('input'); avatarPicker.type = 'file'; avatarPicker.accept = 'image/*'; avatarPicker.setAttribute('aria-label', 'Profil fotoğrafı seç');
     const display = node('input'); display.value = profile.display_name || ''; display.placeholder = 'Görünen ad'; display.maxLength = 48;
     const username = node('input'); username.value = profile.username || ''; username.placeholder = 'Kullanıcı adı'; username.maxLength = 24;
@@ -503,6 +504,17 @@
         const card = node('div', 'cloud-card');
         card.append(node('b', '', `${proposal.program?.name || 'Program'} · ${proposal.status === 'pending' ? 'Onay bekliyor' : proposal.status === 'accepted' ? 'Onaylandı' : 'Reddedildi'}`));
         if (proposal.note) card.append(node('p', '', proposal.note));
+        if (validProgram(proposal.program)) {
+          const details = node('details');
+          details.append(node('summary', 'cloud-name', 'Programı incele'));
+          proposal.program.days.forEach(day => {
+            const dayCard = node('div', 'cloud-comment');
+            dayCard.append(node('b', '', day.name));
+            dayCard.append(node('p', 'cloud-info', day.exercises.join(' · ') || 'Henüz hareket eklenmemiş.'));
+            details.append(dayCard);
+          });
+          card.append(details);
+        }
         const alreadyAdded = state.programs.some(program => program.coachProposalId === proposal.id);
         if (!isCoach && proposal.status === 'pending') {
           card.append(button('Programı onayla ve ekle', async event => {

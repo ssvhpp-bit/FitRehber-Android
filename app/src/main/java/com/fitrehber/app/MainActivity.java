@@ -1,9 +1,17 @@
 package com.fitrehber.app;
 
 import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.content.Intent;
+import android.location.Criteria;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -30,6 +38,11 @@ public final class MainActivity extends Activity {
     private WebView externalWebView;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingBackup;
+    private int pendingLocationCallbackId;
+    private LocationManager pendingLocationManager;
+    private LocationListener pendingLocationListener;
+    private Runnable pendingLocationTimeout;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final int EXPORT_BACKUP = 101;
     private static final int IMPORT_BACKUP = 102;
     private static final String SUPABASE_URL = "https://rwloomhfuxihcekhpatk.supabase.co";
@@ -83,6 +96,7 @@ public final class MainActivity extends Activity {
         webView.getSettings().setMediaPlaybackRequiresUserGesture(true);
         webView.addJavascriptInterface(new BackupBridge(), "FitRehberBackup");
         webView.addJavascriptInterface(new SupabaseBridge(), "FitRehberApi");
+        webView.addJavascriptInterface(new LocationBridge(), "FitRehberLocation");
         webView.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
@@ -155,6 +169,112 @@ public final class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    private static final int REQUEST_APPROXIMATE_LOCATION = 103;
+
+    public final class LocationBridge {
+        @JavascriptInterface
+        public void requestApproximateLocation(int callbackId) {
+            if (callbackId < 1 || callbackId > 2_000_000_000) return;
+            runOnUiThread(() -> {
+                if (pendingLocationCallbackId != 0) {
+                    respondLocation(callbackId, null, null, "Başka bir konum isteği sürüyor.");
+                    return;
+                }
+                pendingLocationCallbackId = callbackId;
+                if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(
+                            new String[]{Manifest.permission.ACCESS_COARSE_LOCATION},
+                            REQUEST_APPROXIMATE_LOCATION
+                    );
+                } else {
+                    requestOneLocation();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void cancelApproximateLocation(int callbackId) {
+            runOnUiThread(() -> clearPendingLocation(callbackId));
+        }
+    }
+
+    private void requestOneLocation() {
+        if (pendingLocationCallbackId == 0) return;
+        final int callbackId = pendingLocationCallbackId;
+        try {
+            LocationManager manager = (LocationManager) getSystemService(LOCATION_SERVICE);
+            Criteria criteria = new Criteria();
+            criteria.setAccuracy(Criteria.ACCURACY_COARSE);
+            String provider = manager == null ? null : manager.getBestProvider(criteria, true);
+            if (provider == null) {
+                respondLocation(callbackId, null, null, "Konum sağlayıcısı kapalı. Cihaz konumunu açın.");
+                return;
+            }
+            LocationListener listener = new LocationListener() {
+                @Override
+                public void onLocationChanged(Location location) {
+                    double latitude = Math.round(location.getLatitude() * 100.0) / 100.0;
+                    double longitude = Math.round(location.getLongitude() * 100.0) / 100.0;
+                    respondLocation(callbackId, latitude, longitude, null);
+                }
+
+                @Override public void onStatusChanged(String provider, int status, Bundle extras) { }
+                @Override public void onProviderEnabled(String provider) { }
+                @Override public void onProviderDisabled(String provider) {
+                    respondLocation(callbackId, null, null, "Konum sağlayıcısı kapatıldı.");
+                }
+            };
+            pendingLocationManager = manager;
+            pendingLocationListener = listener;
+            manager.requestSingleUpdate(provider, listener, Looper.getMainLooper());
+            pendingLocationTimeout = () -> respondLocation(
+                    callbackId, null, null, "Konum alınamadı. Cihaz konumunu kontrol edip tekrar deneyin."
+            );
+            mainHandler.postDelayed(pendingLocationTimeout, 40_000);
+        } catch (SecurityException e) {
+            respondLocation(callbackId, null, null, "Konum izni verilmedi.");
+        } catch (RuntimeException e) {
+            respondLocation(callbackId, null, null, "Konum alınamadı. Tekrar deneyin.");
+        }
+    }
+
+    private void respondLocation(int callbackId, Double latitude, Double longitude, String error) {
+        if (callbackId < 1 || callbackId > 2_000_000_000) return;
+        clearPendingLocation(callbackId);
+        JSONObject result = new JSONObject();
+        try {
+            if (error != null) {
+                result.put("error", error);
+            } else {
+                result.put("latitude", latitude);
+                result.put("longitude", longitude);
+            }
+        } catch (org.json.JSONException e) {
+            return;
+        }
+        String script = "window.fitRehberLocationResponse(" + callbackId + "," + result + ")";
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(script, null);
+        });
+    }
+
+    private void clearPendingLocation(int callbackId) {
+        if (pendingLocationCallbackId != callbackId) return;
+        pendingLocationCallbackId = 0;
+        if (pendingLocationTimeout != null) mainHandler.removeCallbacks(pendingLocationTimeout);
+        pendingLocationTimeout = null;
+        if (pendingLocationManager != null && pendingLocationListener != null) {
+            try {
+                pendingLocationManager.removeUpdates(pendingLocationListener);
+            } catch (SecurityException e) {
+                android.util.Log.w("FitRehber", "Konum isteği temizlenemedi", e);
+            }
+        }
+        pendingLocationManager = null;
+        pendingLocationListener = null;
     }
 
     public final class SupabaseBridge {
@@ -265,6 +385,17 @@ public final class MainActivity extends Activity {
             } catch (java.io.IOException | SecurityException e) {
                 android.widget.Toast.makeText(this, "Yedek kaydedilemedi", android.widget.Toast.LENGTH_LONG).show();
             }
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_APPROXIMATE_LOCATION || pendingLocationCallbackId == 0) return;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            requestOneLocation();
+        } else {
+            respondLocation(pendingLocationCallbackId, null, null, "Yakındakiler için yaklaşık konum izni gerekli.");
         }
     }
 

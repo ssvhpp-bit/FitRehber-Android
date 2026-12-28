@@ -135,8 +135,12 @@
     get url() {
       return config.url || '';
     },
-    signUp(email, password) {
-      return request('/auth/v1/signup', {method: 'POST', body: JSON.stringify({email, password}), public: true});
+    signUp(email, password, firstName, lastName) {
+      return request('/auth/v1/signup', {
+        method: 'POST',
+        body: JSON.stringify({email, password, data: {first_name: firstName, last_name: lastName}}),
+        public: true
+      });
     },
     async signIn(email, password) {
       const value = await request('/auth/v1/token?grant_type=password', {
@@ -166,13 +170,29 @@
       await request('/rest/v1/rpc/update_own_profile', {
         method: 'POST',
         body: JSON.stringify({
+          p_first_name: values.first_name,
+          p_last_name: values.last_name,
           p_username: values.username,
-          p_display_name: values.display_name,
           p_bio: values.bio,
           p_avatar_url: values.avatar_url
         })
       });
       return this.profile();
+    },
+    nearbyStatus() {
+      return request('/rest/v1/rpc/nearby_status', {method: 'POST', body: '{}'});
+    },
+    updateNearbyLocation(latitude, longitude) {
+      return request('/rest/v1/rpc/set_nearby_location', {
+        method: 'POST',
+        body: JSON.stringify({p_latitude: latitude, p_longitude: longitude})
+      });
+    },
+    clearNearbyLocation() {
+      return request('/rest/v1/rpc/clear_nearby_location', {method: 'POST', body: '{}'});
+    },
+    nearbyPeople() {
+      return request('/rest/v1/rpc/nearby_people', {method: 'POST', body: '{}'});
     },
     async uploadImage(file, userId) {
       const base64 = await new Promise((resolve, reject) => {
@@ -192,7 +212,7 @@
       return `${config.url}/storage/v1/object/public/community-media/${path}`;
     },
     posts() {
-      return request('/rest/v1/posts?select=id,author_id,body,image_url,created_at,profiles(username,display_name,avatar_url)&order=created_at.desc&limit=30');
+      return request('/rest/v1/posts?select=id,author_id,body,image_url,created_at,profiles(username,first_name,last_name,display_name,avatar_url)&order=created_at.desc&limit=30');
     },
     createPost(value) {
       return request('/rest/v1/posts', {
@@ -203,7 +223,7 @@
       return request(`/rest/v1/posts?id=eq.${encode(id)}`, {method: 'DELETE'});
     },
     comments(postId) {
-      return request(`/rest/v1/comments?select=id,post_id,author_id,body,created_at,profiles(username,display_name,avatar_url)&post_id=eq.${encode(postId)}&order=created_at.asc&limit=50`);
+      return request(`/rest/v1/comments?select=id,post_id,author_id,body,created_at,profiles(username,first_name,last_name,display_name,avatar_url)&post_id=eq.${encode(postId)}&order=created_at.asc&limit=50`);
     },
     createComment(value) {
       return request('/rest/v1/comments', {
@@ -219,7 +239,7 @@
       });
     },
     blockedUsers(userId) {
-      return request(`/rest/v1/user_blocks?select=blocked_id,profiles!user_blocks_blocked_id_fkey(username,display_name)&blocker_id=eq.${encode(userId)}&order=created_at.desc`);
+      return request(`/rest/v1/user_blocks?select=blocked_id,profiles!user_blocks_blocked_id_fkey(username,first_name,last_name,display_name)&blocker_id=eq.${encode(userId)}&order=created_at.desc`);
     },
     unblockUser(userId) {
       return request(`/rest/v1/user_blocks?blocker_id=eq.${encode(session().user.id)}&blocked_id=eq.${encode(userId)}`, {method: 'DELETE'});
@@ -237,7 +257,7 @@
     },
     coachLinks(userId, coach) {
       const field = coach ? 'coach_id' : 'client_id';
-      return request(`/rest/v1/coach_links?select=coach_id,client_id,share_measurements,share_workouts,profiles!${coach ? 'coach_links_client_id_fkey' : 'coach_links_coach_id_fkey'}(username,display_name)&${field}=eq.${encode(userId)}`);
+      return request(`/rest/v1/coach_links?select=coach_id,client_id,share_measurements,share_workouts,profiles!${coach ? 'coach_links_client_id_fkey' : 'coach_links_coach_id_fkey'}(username,first_name,last_name,display_name)&${field}=eq.${encode(userId)}`);
     },
     proposals(userId, coach) {
       const field = coach ? 'coach_id' : 'client_id';

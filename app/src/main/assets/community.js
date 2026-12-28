@@ -48,6 +48,8 @@
     parent.prepend(message);
   }
   function nameOf(profile) {
+    const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim();
+    if (fullName) return fullName;
     return profile?.display_name || (profile?.username ? `@${profile.username}` : 'FitRehber kullanıcısı');
   }
   function avatar(profile) {
@@ -92,21 +94,26 @@
     const form = node('form', 'cloud-form');
     const email = node('input'); email.type = 'email'; email.autocomplete = 'email'; email.placeholder = 'E-posta'; email.required = true;
     const password = node('input'); password.type = 'password'; password.autocomplete = 'current-password'; password.placeholder = 'Şifre (en az 8 karakter)'; password.minLength = 8; password.required = true;
+    const firstName = node('input'); firstName.autocomplete = 'given-name'; firstName.placeholder = 'Ad (zorunlu)'; firstName.maxLength = 48; firstName.hidden = true;
+    const lastName = node('input'); lastName.autocomplete = 'family-name'; lastName.placeholder = 'Soyad (isteğe bağlı)'; lastName.maxLength = 48; lastName.hidden = true;
     const submit = node('button', 'primary', 'Giriş yap'); submit.type = 'submit';
+    let signingUp = false;
     const switchMode = button('Hesap oluştur', () => {
-      const signingUp = submit.textContent !== 'Hesap oluştur';
+      signingUp = !signingUp;
       submit.textContent = signingUp ? 'Hesap oluştur' : 'Giriş yap';
       switchMode.textContent = signingUp ? 'Giriş yap' : 'Hesap oluştur';
       password.autocomplete = signingUp ? 'new-password' : 'current-password';
+      firstName.hidden = lastName.hidden = !signingUp;
+      firstName.required = signingUp;
     });
     const message = node('p', 'cloud-message cloud-info');
-    form.append(email, password, submit, switchMode, message);
+    form.append(email, password, firstName, lastName, submit, switchMode, message);
     form.onsubmit = async event => {
       event.preventDefault();
       submit.disabled = true;
       try {
-        if (submit.textContent === 'Hesap oluştur') {
-          const result = await cloud.signUp(email.value.trim(), password.value);
+        if (signingUp) {
+          const result = await cloud.signUp(email.value.trim(), password.value, firstName.value.trim(), lastName.value.trim());
           if (result?.access_token) {
             localStorage.setItem('fitrehber_cloud_session', JSON.stringify(result));
             await renderSocial();
@@ -237,7 +244,7 @@
     const top = node('div', 'cloud-row');
     const title = node('b', 'cloud-grow', 'Sosyal Alan');
     top.append(title, button('Çıkış', async () => {
-      try { await cloud.signOut(); await renderSocial(); await renderCoach(); }
+      try { stopNearbyRefresh(); await cloud.signOut(); await renderSocial(); await renderCoach(); }
       catch (error) { showMessage(header, errorText(error), true); }
     }));
     header.append(top);
@@ -245,17 +252,23 @@
     try { profile = await cloud.profile(); }
     catch (error) { socialContent.append(header); showMessage(header, `${errorText(error)} SQL kurulum dosyasını Supabase SQL Editor’da çalıştırın.` , true); return; }
     if (!profile) { socialContent.append(header); showMessage(header, 'Hesap profili bulunamadı. Migration kurulumunu kontrol edin.', true); return; }
+    if (!profile.name_confirmed) {
+      socialContent.append(header);
+      renderNameCompletion(socialContent, profile);
+      return;
+    }
 
     const profileCard = node('details', 'cloud-card');
     const profileSummary = node('summary', 'cloud-name', `Profilim · @${profile.username}`);
     const profileForm = node('form', 'cloud-form');
     profileForm.append(node('p', 'cloud-info', 'Profil fotoğrafın ve profil bilgilerin sosyal alanda görünür.'));
     const avatarPicker = node('input'); avatarPicker.type = 'file'; avatarPicker.accept = 'image/*'; avatarPicker.setAttribute('aria-label', 'Profil fotoğrafı seç');
-    const display = node('input'); display.value = profile.display_name || ''; display.placeholder = 'Görünen ad'; display.maxLength = 48;
+    const firstName = node('input'); firstName.value = profile.first_name || ''; firstName.placeholder = 'Ad (zorunlu)'; firstName.maxLength = 48; firstName.required = true;
+    const lastName = node('input'); lastName.value = profile.last_name || ''; lastName.placeholder = 'Soyad (isteğe bağlı)'; lastName.maxLength = 48;
     const username = node('input'); username.value = profile.username || ''; username.placeholder = 'Kullanıcı adı'; username.maxLength = 24;
     const bio = node('textarea'); bio.value = profile.bio || ''; bio.placeholder = 'Kısa profil açıklaması'; bio.maxLength = 240;
     const saveProfile = node('button', 'smallbtn', 'Profili kaydet'); saveProfile.type = 'submit';
-    profileForm.append(avatarPicker, display, username, bio, saveProfile);
+    profileForm.append(avatarPicker, firstName, lastName, username, bio, saveProfile);
     profileForm.onsubmit = async event => {
       event.preventDefault(); saveProfile.disabled = true;
       try {
@@ -265,8 +278,9 @@
           avatarUrl = await cloud.uploadImage(photo, user.id);
         }
         await cloud.updateProfile({
+          first_name: firstName.value.trim(),
+          last_name: lastName.value.trim(),
           username: username.value.trim(),
-          display_name: display.value.trim(),
           bio: bio.value.trim(),
           avatar_url: avatarUrl
         });
@@ -276,6 +290,62 @@
       finally { saveProfile.disabled = false; }
     };
     profileCard.append(profileSummary, profileForm);
+
+    const nearbyCard = node('section', 'cloud-card');
+    nearbyCard.append(node('b', '', 'Yakındakiler'));
+    nearbyCard.append(node('p', 'cloud-info', 'Konum paylaşımı varsayılan olarak kapalıdır. Açarsan yaklaşık konumun, özelliği açan kişilere yalnızca mesafe olarak gösterilir; tam konum paylaşılmaz. Konum uygulama açıkken güncellenir, 1 saatten eski paylaşımlar listeden çıkar. İstediğin zaman kapatabilirsin.'));
+    const nearbyToggle = node('input'); nearbyToggle.type = 'checkbox'; nearbyToggle.disabled = true;
+    const nearbyLabel = node('label', 'cloud-inline');
+    nearbyLabel.append(nearbyToggle, node('span', '', 'Yakınlarda görün'));
+    const nearbyListButton = button('Yakınımdakileri göster', async () => {
+      nearbyListButton.disabled = true;
+      try {
+        const location = await requestApproximateLocation();
+        await cloud.updateNearbyLocation(location.latitude, location.longitude);
+        const people = await cloud.nearbyPeople();
+        nearbyResults.replaceChildren();
+        if (!people.length) nearbyResults.append(node('p', 'cloud-info', 'Yakınında paylaşımını açmış kullanıcı bulunamadı.'));
+        people.forEach(person => {
+          const row = node('div', 'cloud-row cloud-card');
+          const identity = node('div', 'cloud-grow');
+          identity.append(node('div', 'cloud-name', nameOf(person)), node('div', 'cloud-small', `${Number(person.distance_km).toLocaleString('tr-TR', {maximumFractionDigits: 1})} km uzakta`));
+          row.append(avatar(person), identity);
+          nearbyResults.append(row);
+        });
+      } catch (error) { showMessage(nearbyCard, errorText(error), true); }
+      finally { nearbyListButton.disabled = !nearbyToggle.checked; }
+    });
+    nearbyListButton.disabled = true;
+    const nearbyResults = node('div');
+    nearbyCard.append(nearbyLabel, nearbyListButton, nearbyResults);
+    try {
+      nearbyToggle.checked = await cloud.nearbyStatus();
+      nearbyToggle.disabled = false;
+      nearbyListButton.disabled = !nearbyToggle.checked;
+      if (nearbyToggle.checked) startNearbyRefresh();
+    } catch (error) { showMessage(nearbyCard, errorText(error), true); }
+    nearbyToggle.onchange = async () => {
+      nearbyToggle.disabled = true;
+      try {
+        if (nearbyToggle.checked) {
+          const location = await requestApproximateLocation();
+          await cloud.updateNearbyLocation(location.latitude, location.longitude);
+          nearbyListButton.disabled = false;
+          startNearbyRefresh(false);
+          toast('Yakındakiler paylaşımı açıldı');
+        } else {
+          stopNearbyRefresh();
+          await cloud.clearNearbyLocation();
+          nearbyResults.replaceChildren();
+          nearbyListButton.disabled = true;
+          toast('Yakındakiler paylaşımı kapatıldı');
+        }
+      } catch (error) {
+        nearbyToggle.checked = !nearbyToggle.checked;
+        if (nearbyToggle.checked) startNearbyRefresh(false);
+        showMessage(nearbyCard, errorText(error), true);
+      } finally { nearbyToggle.disabled = false; }
+    };
 
     const compose = node('form', 'cloud-card cloud-form');
     compose.append(node('b', '', 'Paylaşım oluştur'));
@@ -320,13 +390,88 @@
         });
       } catch (error) { showMessage(blocksList, errorText(error), true); }
     });
-    socialContent.append(header, profileCard, compose, blocks, feed);
+    socialContent.append(header, profileCard, nearbyCard, compose, blocks, feed);
     try {
       const posts = await cloud.posts();
       feed.replaceChildren();
       posts.forEach(post => feed.append(postCard(post, user)));
       if (!posts.length) feed.append(node('p', 'cloud-info', 'Henüz paylaşım yok. İlk paylaşımı sen yap.'));
     } catch (error) { showMessage(feed, errorText(error), true); }
+  }
+
+  function renderNameCompletion(parent, profile) {
+    const card = node('div', 'cloud-card');
+    card.append(node('b', '', 'Profilini tamamla'));
+    card.append(node('p', 'cloud-info', 'Sosyal Alan ve Koçum’u kullanmak için adını ekle. Soyad isteğe bağlıdır.'));
+    const form = node('form', 'cloud-form');
+    const firstName = node('input'); firstName.value = profile.first_name || ''; firstName.placeholder = 'Ad (zorunlu)'; firstName.maxLength = 48; firstName.required = true;
+    const lastName = node('input'); lastName.value = profile.last_name || ''; lastName.placeholder = 'Soyad (isteğe bağlı)'; lastName.maxLength = 48;
+    const saveName = node('button', 'primary', 'Kaydet'); saveName.type = 'submit';
+    form.append(firstName, lastName, saveName);
+    form.onsubmit = async event => {
+      event.preventDefault(); saveName.disabled = true;
+      try {
+        await cloud.updateProfile({
+          first_name: firstName.value.trim(),
+          last_name: lastName.value.trim(),
+          username: profile.username,
+          bio: profile.bio || '',
+          avatar_url: profile.avatar_url
+        });
+        await renderSocial();
+        await renderCoach();
+      } catch (error) { showMessage(form, errorText(error), true); }
+      finally { saveName.disabled = false; }
+    };
+    card.append(form);
+    parent.append(card);
+  }
+
+  let nearbyRefreshTimer = 0;
+  let nearbyRefreshInFlight = false;
+  let locationRequestId = 0;
+  const pendingLocationRequests = new Map();
+  window.fitRehberLocationResponse = (id, result) => {
+    const pending = pendingLocationRequests.get(id);
+    if (!pending) return;
+    pendingLocationRequests.delete(id);
+    clearTimeout(pending.timeout);
+    if (result?.error) pending.reject(new Error(result.error));
+    else pending.resolve(result);
+  };
+  function requestApproximateLocation() {
+    if (!window.FitRehberLocation?.requestApproximateLocation) {
+      return Promise.reject(new Error('Bu cihazda konum hizmeti kullanılamıyor.'));
+    }
+    const id = ++locationRequestId;
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        pendingLocationRequests.delete(id);
+        window.FitRehberLocation.cancelApproximateLocation?.(id);
+        reject(new Error('Konum alınamadı. Konum iznini ve cihaz ayarlarını kontrol edin.'));
+      }, 45_000);
+      pendingLocationRequests.set(id, {resolve, reject, timeout});
+      window.FitRehberLocation.requestApproximateLocation(id);
+    });
+  }
+  function stopNearbyRefresh() {
+    if (nearbyRefreshTimer) clearInterval(nearbyRefreshTimer);
+    nearbyRefreshTimer = 0;
+  }
+  function startNearbyRefresh(updateNow = true) {
+    stopNearbyRefresh();
+    const refresh = async () => {
+      if (nearbyRefreshInFlight || document.visibilityState !== 'visible' || !navigator.onLine) return;
+      nearbyRefreshInFlight = true;
+      try {
+        const location = await requestApproximateLocation();
+        await cloud.updateNearbyLocation(location.latitude, location.longitude);
+      } catch (error) {
+        toast(`Yakındakiler konumu güncellenemedi: ${errorText(error)}`);
+      } finally { nearbyRefreshInFlight = false; }
+    };
+    if (updateNow) refresh();
+    nearbyRefreshTimer = setInterval(refresh, 15 * 60 * 1000);
   }
 
   function shareToggle(parent, label, checked, onChange) {
@@ -375,6 +520,10 @@
     catch (error) { showMessage(coachContent, `${errorText(error)} SQL migration kurulumunu kontrol edin.`, true); return; }
     coachContent.replaceChildren(node('b', '', 'Koçum'));
     if (!profile) { showMessage(coachContent, 'Kullanıcı profili bulunamadı.', true); return; }
+    if (!profile.name_confirmed) {
+      coachContent.append(node('p', 'cloud-info', 'Koçum’u kullanmadan önce Sosyal Alan bölümünde adını tamamla.'));
+      return;
+    }
 
     if (profile.is_coach) {
       const inviteCard = node('div', 'cloud-card');
@@ -391,7 +540,7 @@
         const links = await cloud.coachLinks(user.id, true);
         links.forEach(link => {
           const clientCard = node('details', 'cloud-card');
-          clientCard.append(node('summary', '', link.profiles?.display_name || `@${link.profiles?.username || 'danışan'}`));
+          clientCard.append(node('summary', '', nameOf(link.profiles)));
           const programSelect = node('select');
           state.programs.forEach(program => programSelect.add(new Option(program.name, program.id)));
           const note = node('textarea'); note.placeholder = 'Koç notu (isteğe bağlı)'; note.maxLength = 1000;
@@ -445,7 +594,7 @@
       const links = await cloud.coachLinks(user.id, false);
       links.forEach(link => {
         const card = node('div', 'cloud-card');
-        card.append(node('b', '', `Antrenör: ${link.profiles?.display_name || `@${link.profiles?.username || 'kullanıcı'}`}`));
+        card.append(node('b', '', `Antrenör: ${nameOf(link.profiles)}`));
         shareToggle(card, 'Ölçülerimi bu koçla paylaş', link.share_measurements, async input => {
           if (input.checked && !confirm('Vücut ölçülerin bu antrenöre açılacak. Devam edilsin mi?')) { input.checked = false; return; }
           input.disabled = true;

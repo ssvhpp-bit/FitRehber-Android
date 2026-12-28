@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0f19">
 <link rel="icon" href="fitcrew-icon.png" type="image/png">
 <title>FitCrew</title>
@@ -30,6 +30,11 @@
 :root[data-theme="light"] .primary,:root[data-theme="light"] .chip.active,:root[data-theme="light"] .filter.active,:root[data-theme="light"] .program-tab.active,:root[data-theme="light"] .subtabs button.active{color:#302b24}
 :root[data-theme="light"] .smallbtn,:root[data-theme="light"] .primary,:root[data-theme="light"] .danger{background:#eee8dc;border-color:#d8cdbb;color:#39342c}
 :root[data-theme="light"] .primary{background:#e5dac7;border-color:#d1c2a8;color:#302b24}
+.tabs{height:calc(62px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+.fixedtimer{bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+#socialNav.social-nav{bottom:calc(62px + env(safe-area-inset-bottom,0px));height:calc(58px + env(safe-area-inset-bottom,0px));padding-bottom:calc(3px + env(safe-area-inset-bottom,0px))}
+.shell.social-mode{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px) + env(safe-area-inset-bottom,0px))}
+#social.view{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px));min-height:calc(100vh - 120px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-bottom,0px))}
 #social.view{padding:0 0 58px;background:#fff;color:#161616;min-height:calc(100vh - 120px)}
 .shell.social-mode{padding-bottom:120px}
 #socialNav.social-nav{position:fixed;z-index:5;bottom:62px;left:50%;transform:translateX(-50%);width:100%;max-width:560px;height:58px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;background:#fff;border-top:1px solid #ededed;padding:3px 4px calc(3px + env(safe-area-inset-bottom))}

@@ -27,6 +27,7 @@ The program cards, library and Form view show bundled movement visuals. Some ima
 
 - Minimum Android version: Android 7.0 (API 24)
 - Target SDK: 35; built against SDK 36
+- On Android 15 and later, system-bar and gesture-navigation insets are applied to keep app controls clear of status and navigation areas.
 - Uses the device's Android System WebView; the workout planner works offline, while account, coach, and social features need internet.
 
 ## Build

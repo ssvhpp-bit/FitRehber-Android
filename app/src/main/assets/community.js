@@ -58,6 +58,15 @@
   #social .social-account-actions .social-profile-settings{font-size:23px;padding:3px 9px}
   #social .social-body{padding:10px 15px 20px;max-width:560px;margin:0 auto}
   #social .cloud-card{background:#fff;border:1px solid #f0f0f0;border-radius:13px;padding:13px;margin:9px 0;color:#171717}
+  #social .panel{background:#fff;border:1px solid #ece8de;border-radius:13px;padding:13px;margin:9px 0;color:#171717}
+  #social .panel summary{color:#171717}
+  #social .panel input,#social .panel select,#social .panel textarea{background:#f7f5ef;border:1px solid #e5dfd2;color:#2f2b24}
+  #social .panel .muted,#social .panel .cloud-info{color:#777}
+  #social .panel .smallbtn,#social .panel .danger{background:#f7f5ef;border:1px solid #e5dfd2;color:#39342c}
+  #social .panel .danger{color:#a83232}
+  #social .social-sports-return{width:46px;height:46px;flex:0 0 46px;padding:7px;font-size:28px}
+  #social .social-auth-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  #social .social-auth-toolbar-title{font-size:18px;color:#171717}
   #social .cloud-small,#social .cloud-info{color:#777}
   #social .cloud-form input,#social .cloud-form textarea,#social .cloud-form select{background:#fafafa;border-color:#e8e8e8;color:#171717}
   #social .social-composer{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 0 12px;border-bottom:1px solid #eee}
@@ -300,8 +309,13 @@
   }
   function paintAuth(parent) {
     parent.replaceChildren();
+    const header = node('div', 'social-auth-toolbar');
+    const returnButton = button('←', () => document.querySelector('[data-view="program"]').click(), 'cloud-icon social-sports-return');
+    returnButton.setAttribute('aria-label', 'Fitness alanına dön');
+    returnButton.title = 'Fitness alanına dön';
+    const title = node('b', 'social-auth-toolbar-title', 'FitCrew hesabı');
+    header.append(returnButton, title);
     const card = node('div', 'cloud-card');
-    const title = node('b', '', 'FitCrew hesabı');
     const note = node('p', 'cloud-info', 'FitCrew ve Koçum için e-posta ile giriş yapın.');
     const form = node('form', 'cloud-form');
     const email = node('input'); email.type = 'email'; email.autocomplete = 'email'; email.placeholder = 'E-posta'; email.required = true;
@@ -344,8 +358,8 @@
         submit.disabled = false;
       }
     };
-    card.append(title, note, form);
-    parent.append(card);
+    card.append(note, form);
+    parent.append(header, card);
   }
   function paintUnavailable(parent) {
     parent.replaceChildren();

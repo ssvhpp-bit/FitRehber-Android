@@ -8,6 +8,9 @@
   let socialView = 'feed';
   let socialRenderVersion = 0;
   let presenceTimer = 0;
+  let feedFilter = 'new';
+  let lastPromptIndex = -1;
+  let hiddenChatsUnlocked = false;
 
   const style = document.createElement('style');
   style.textContent = `
@@ -33,6 +36,49 @@
   .cloud-menu-items button{display:block;width:100%;text-align:left;margin:2px 0}
   .cloud-icon{font-size:20px;line-height:1;background:none;border:0;padding:8px;color:var(--text)}
   .cloud-icon[aria-pressed=true]{color:#e11d48}
+  #social .social-topbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:13px 18px;background:#ffffffed;border-bottom:1px solid #f1f1f1}
+  #social .social-brand{font-family:Georgia,'Times New Roman',serif;font-size:25px;font-weight:700;letter-spacing:-.7px;color:#151515}
+  #social .social-page-title{font-size:18px;font-weight:700;color:#151515}
+  #social .social-topbar .smallbtn{background:transparent;border:0;color:#333}
+  #social .social-account-actions{display:flex;flex-direction:column;align-items:center;gap:0;flex:none}
+  #social .social-account-actions .cloud-icon{padding:1px 8px}
+  #social .social-account-actions .social-signout{padding:2px 6px;background:transparent;color:#777;font-size:10px}
+  #social .social-body{padding:10px 15px 20px;max-width:560px;margin:0 auto}
+  #social .cloud-card{background:#fff;border:1px solid #f0f0f0;border-radius:13px;padding:13px;margin:9px 0;color:#171717}
+  #social .cloud-small,#social .cloud-info{color:#777}
+  #social .cloud-form input,#social .cloud-form textarea,#social .cloud-form select{background:#fafafa;border-color:#e8e8e8;color:#171717}
+  #social .social-composer{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 0 12px;border-bottom:1px solid #eee}
+  #social .social-composer .cloud-avatar{width:38px;height:38px;flex-basis:38px}
+  #social .social-composer-input{flex:1;min-width:0;width:auto;margin:0!important;border-radius:24px!important;padding:10px 14px!important;background:#f5f5f5!important}
+  #social .social-composer-options{width:100%;margin-top:8px}
+  #social .social-composer select{width:auto;min-width:0;flex:1;margin:0 4px 0 0;padding:8px;font-size:12px}
+  #social .social-composer-submit{border-radius:20px;padding:9px 15px;background:#171717;color:#fff}
+  #social .social-composer>span.cloud-small{flex:1 0 100%;padding-left:48px}
+  #social .social-feed-tabs{display:flex;gap:8px;padding:13px 0 5px}
+  #social .social-feed-tabs button{border:1px solid #e8e8e8;border-radius:18px;padding:7px 13px;background:#fff;color:#666;font-size:12px}
+  #social .social-feed-tabs button.active{background:#171717;border-color:#171717;color:#fff}
+  #social .social-post{overflow:visible}
+  #social .social-post-header{display:flex;align-items:center;gap:10px}
+  #social .social-post-header .cloud-avatar{width:42px;height:42px;flex-basis:42px}
+  #social .social-post-body{margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+  #social .social-post-label{display:inline-flex;margin:5px 0 0;padding:3px 8px;border-radius:12px;background:#f4f4f4;color:#555;font-size:10px}
+  #social .social-post-actions{display:flex;align-items:center;gap:18px;border-top:1px solid #f2f2f2;margin-top:10px;padding-top:8px}
+  #social .cloud-icon{color:#222;font-size:16px;padding:6px}
+  #social .cloud-menu-items{background:#fff;color:#171717;border-color:#eaeaea}
+  #social .cloud-menu-items button{color:#222}
+  #social .profile-summary{display:flex;align-items:center;gap:18px;padding:10px 4px 16px}
+  #social .profile-photo-wrap{width:92px;height:92px;position:relative;flex:0 0 92px}
+  #social .profile-photo-wrap .cloud-avatar{width:92px;height:92px}
+  #social .profile-photo-pencil{position:absolute;right:0;bottom:0;width:31px;height:31px;border:2px solid #fff;border-radius:50%;background:#191919;color:#fff}
+  #social .nearby-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 8px;padding:10px 2px}
+  #social .nearby-person{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;text-align:center}
+  #social .nearby-person .cloud-avatar{width:60px;height:60px;flex-basis:60px}
+  #social .nearby-person-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:650}
+  #social .nearby-person-distance{font-size:10px;color:#767676}
+  #social .social-photo-viewer{position:fixed;inset:0;z-index:20;background:#000d;display:flex;align-items:center;justify-content:center;padding:24px}
+  #social .social-photo-viewer[hidden]{display:none}
+  #social .social-photo-viewer img{max-width:min(90vw,440px);max-height:75vh;object-fit:contain;border-radius:12px}
+  #social .social-photo-viewer button{position:absolute;top:24px;right:20px;width:42px;height:42px;border-radius:50%;background:#ffffffdd;color:#111;font-size:24px}
   `;
   document.head.append(style);
 
@@ -60,7 +106,7 @@
   function nameOf(profile) {
     const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim();
     if (fullName) return fullName;
-    return profile?.display_name || (profile?.username ? `@${profile.username}` : 'FitRehber kullanıcısı');
+    return profile?.display_name || (profile?.username ? `@${profile.username}` : 'FitCrew kullanıcısı');
   }
   function avatar(profile) {
     const image = node('img', 'cloud-avatar');
@@ -69,7 +115,37 @@
     image.alt = (nameOf(profile)[0] || 'F').toLocaleUpperCase('tr-TR');
     if (profile?.avatar_url) setPrivateImage(image, profile.avatar_url);
     image.onerror = () => { image.removeAttribute('src'); image.alt = (nameOf(profile)[0] || 'F').toLocaleUpperCase('tr-TR'); };
+    image.tabIndex = 0;
+    image.setAttribute('role', 'button');
+    image.setAttribute('aria-label', `${nameOf(profile)} profil fotoğrafını büyüt`);
+    image.onclick = () => showAvatarPreview(profile);
+    image.onkeydown = event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showAvatarPreview(profile); }
+    };
     return image;
+  }
+  function showAvatarPreview(profile) {
+    if (!profile?.avatar_url) return;
+    let viewer = document.getElementById('socialPhotoViewer');
+    if (!viewer) {
+      viewer = node('div', 'social-photo-viewer');
+      viewer.id = 'socialPhotoViewer';
+      viewer.hidden = true;
+      viewer.setAttribute('role', 'dialog');
+      viewer.setAttribute('aria-modal', 'true');
+      const close = button('×', () => { viewer.hidden = true; }, 'social-photo-close');
+      close.setAttribute('aria-label', 'Fotoğrafı kapat');
+      const image = node('img');
+      image.alt = 'Büyütülmüş profil fotoğrafı';
+      viewer.append(close, image);
+      viewer.addEventListener('click', event => { if (event.target === viewer) viewer.hidden = true; });
+      document.getElementById('social').append(viewer);
+    }
+    const image = viewer.querySelector('img');
+    image.removeAttribute('src');
+    image.alt = `${nameOf(profile)} profil fotoğrafı`;
+    viewer.hidden = false;
+    setPrivateImage(image, profile.avatar_url);
   }
   async function setPrivateImage(image, url) {
     try { image.src = await cloud.imageUrl(url); }
@@ -106,8 +182,8 @@
   function paintAuth(parent) {
     parent.replaceChildren();
     const card = node('div', 'cloud-card');
-    const title = node('b', '', 'FitRehber hesabı');
-    const note = node('p', 'cloud-info', 'Sosyal Alan ve Koçum için e-posta ile giriş yapın.');
+    const title = node('b', '', 'FitCrew hesabı');
+    const note = node('p', 'cloud-info', 'FitCrew ve Koçum için e-posta ile giriş yapın.');
     const form = node('form', 'cloud-form');
     const email = node('input'); email.type = 'email'; email.autocomplete = 'email'; email.placeholder = 'E-posta'; email.required = true;
     const password = node('input'); password.type = 'password'; password.autocomplete = 'current-password'; password.placeholder = 'Şifre (en az 8 karakter)'; password.minLength = 8; password.required = true;
@@ -159,9 +235,10 @@
       : 'Supabase bağlantı ayarı bulunamadı.'));
   }
   function postCard(post, currentUser) {
-    const card = node('article', 'cloud-card');
+    const card = node('article', 'cloud-card social-post');
     const profile = post.profiles || {};
     const header = node('div', 'cloud-row');
+    header.className = 'social-post-header';
     const identity = node('div', 'cloud-grow');
     identity.append(node('div', 'cloud-name', nameOf(profile)), node('div', 'cloud-small', new Date(post.created_at).toLocaleString('tr-TR')));
     const menu = node('details', 'cloud-menu');
@@ -171,14 +248,15 @@
     menu.append(menuSummary, menuItems);
     header.append(avatar(profile), identity, menu);
     card.append(header);
-    if (post.body) card.append(node('p', '', post.body));
+    if (post.tag && post.tag !== 'Genel') card.append(node('span', 'social-post-label', post.tag));
+    if (post.body) card.append(node('p', 'social-post-body', post.body));
     if (post.image_url) {
       const image = node('img', 'cloud-post-image');
       image.alt = 'Paylaşılan fotoğraf'; image.loading = 'lazy';
       setPrivateImage(image, post.image_url);
       card.append(image);
     }
-    const actions = node('div', 'cloud-actions');
+    const actions = node('div', 'social-post-actions');
     const commentsSection = node('div');
     commentsSection.hidden = true;
     const comments = node('div');
@@ -210,6 +288,14 @@
     }, 'cloud-icon');
     commentButton.setAttribute('aria-label', 'Yorumlar');
     commentButton.setAttribute('aria-expanded', 'false');
+    if (!post.comments_enabled) {
+      commentButton.disabled = true;
+      commentButton.title = 'Bu gönderide yorumlar kapalı';
+      commentButton.textContent = 'Yorumlar kapalı';
+      commentButton.className = 'cloud-icon';
+    } else {
+      commentButton.textContent = 'Yorum';
+    }
     actions.append(likeButton, commentButton);
     async function loadComments() {
       comments.replaceChildren(node('p', 'cloud-info', 'Yorumlar yükleniyor…'));
@@ -248,6 +334,33 @@
       }
     }
     if (post.author_id === currentUser.id) {
+      menuItems.append(button(post.is_pinned ? 'Sabitlemeyi kaldır' : 'Gönderiyi sabitle', async () => {
+        try {
+          await cloud.updatePostOptions(post.id, {...post, is_pinned: !post.is_pinned});
+          await renderSocial();
+        } catch (error) { showMessage(card, errorText(error), true); }
+      }));
+      menuItems.append(button(post.comments_enabled ? 'Yorumları kapat' : 'Yorumları aç', async () => {
+        try {
+          await cloud.updatePostOptions(post.id, {...post, comments_enabled: !post.comments_enabled});
+          await renderSocial();
+        } catch (error) { showMessage(card, errorText(error), true); }
+      }));
+      const visibility = node('select');
+      [
+        ['public', 'Herkes'],
+        ['friends', 'Arkadaşlar'],
+        ['followers', 'Takipçiler']
+      ].forEach(([value, label]) => visibility.add(new Option(label, value)));
+      visibility.value = post.visibility || 'public';
+      visibility.setAttribute('aria-label', 'Gönderi görünürlüğü');
+      visibility.onchange = async () => {
+        try {
+          await cloud.updatePostOptions(post.id, {...post, visibility: visibility.value});
+          await renderSocial();
+        } catch (error) { showMessage(card, errorText(error), true); }
+      };
+      menuItems.append(visibility);
       menuItems.append(button('Düzenle', async () => {
         menu.open = false;
         const value = prompt('Gönderiyi düzenle:', post.body || '');
@@ -288,21 +401,23 @@
         catch (error) { showMessage(card, errorText(error), true); }
       }));
     }
-    const commentForm = node('form', 'cloud-form');
-    const input = node('input'); input.type = 'text'; input.placeholder = 'Yorum yaz'; input.maxLength = 1000; input.required = true;
-    const send = node('button', 'smallbtn', 'Gönder'); send.type = 'submit';
-    commentForm.append(input, send);
-    commentForm.onsubmit = async event => {
-      event.preventDefault();
-      send.disabled = true;
-      try {
-        await cloud.createComment({post_id: post.id, author_id: currentUser.id, body: input.value.trim()});
-        input.value = '';
-        await loadComments();
-      } catch (error) { showMessage(comments, errorText(error), true); }
-      finally { send.disabled = false; }
-    };
-    commentsSection.append(comments, commentForm);
+    if (post.comments_enabled) {
+      const commentForm = node('form', 'cloud-form');
+      const input = node('input'); input.type = 'text'; input.placeholder = 'Yorum yaz'; input.maxLength = 1000; input.required = true;
+      const send = node('button', 'smallbtn', 'Gönder'); send.type = 'submit';
+      commentForm.append(input, send);
+      commentForm.onsubmit = async event => {
+        event.preventDefault();
+        send.disabled = true;
+        try {
+          await cloud.createComment({post_id: post.id, author_id: currentUser.id, body: input.value.trim()});
+          input.value = '';
+          await loadComments();
+        } catch (error) { showMessage(comments, errorText(error), true); }
+        finally { send.disabled = false; }
+      };
+      commentsSection.append(comments, commentForm);
+    }
     card.append(actions, commentsSection);
     return card;
   }
@@ -312,33 +427,43 @@
     if (!cloud?.available) { paintUnavailable(socialContent); return; }
     const user = sessionUser();
     if (!user) { paintAuth(socialContent); return; }
-    const header = node('div', 'cloud-card');
+    const header = node('div', 'social-topbar');
     const top = node('div', 'cloud-row');
-    const title = node('b', 'cloud-grow', 'Sosyal Alan');
-    top.append(title, button('Çıkış', async () => {
-      let presenceError = '';
-      try {
-        stopNearbyRefresh();
-        if (presenceTimer) clearInterval(presenceTimer);
-        presenceTimer = 0;
-        try { await cloud.clearPresence(); }
-        catch (error) { presenceError = errorText(error); }
-        await cloud.signOut();
-        await renderSocial();
-        await renderCoach();
-        if (presenceError) showMessage(socialContent, `Çevrimiçi durumu temizlenemedi: ${presenceError}`, true);
-      }
-      catch (error) { showMessage(header, errorText(error), true); }
-    }));
+    const titles = {feed: 'FitCrew', nearby: 'Yakındakiler', friends: 'Arkadaşlar', messages: 'Mesajlar', notifications: 'Bildirimler', profile: 'Profilim'};
+    const title = node('b', socialView === 'feed' ? 'social-brand cloud-grow' : 'social-page-title cloud-grow', titles[socialView] || 'FitCrew');
+    const viewContent = node('main', 'social-body');
+    top.append(title);
+    if (socialView === 'profile') {
+      const accountActions = node('div', 'social-account-actions');
+      const settings = button('⚙', () => document.getElementById('settingsButton').click(), 'cloud-icon');
+      settings.setAttribute('aria-label', 'Uygulama ayarlarını aç');
+      accountActions.append(settings, button('Çıkış', async () => {
+        let presenceError = '';
+        try {
+          stopNearbyRefresh();
+          if (presenceTimer) clearInterval(presenceTimer);
+          presenceTimer = 0;
+          try { await cloud.clearPresence(); }
+          catch (error) { presenceError = errorText(error); }
+          hiddenChatsUnlocked = false;
+          await cloud.signOut();
+          await renderSocial();
+          await renderCoach();
+          if (presenceError) showMessage(socialContent, `Çevrimiçi durumu temizlenemedi: ${presenceError}`, true);
+        }
+        catch (error) { showMessage(header, errorText(error), true); }
+      }, 'social-signout'));
+      top.append(accountActions);
+    }
     header.append(top);
+    socialContent.append(header, viewContent);
     let profile;
     try { profile = await cloud.profile(); }
-    catch (error) { socialContent.append(header); showMessage(header, `${errorText(error)} SQL kurulum dosyasını Supabase SQL Editor’da çalıştırın.` , true); return; }
+    catch (error) { showMessage(viewContent, `${errorText(error)} SQL kurulum dosyasını Supabase SQL Editor’da çalıştırın.` , true); return; }
     if (renderVersion !== socialRenderVersion) return;
-    if (!profile) { socialContent.append(header); showMessage(header, 'Hesap profili bulunamadı. Migration kurulumunu kontrol edin.', true); return; }
+    if (!profile) { showMessage(viewContent, 'Hesap profili bulunamadı. Migration kurulumunu kontrol edin.', true); return; }
     if (!profile.name_confirmed) {
-      socialContent.append(header);
-      renderNameCompletion(socialContent, profile);
+      renderNameCompletion(viewContent, profile);
       return;
     }
     if (!presenceTimer) {
@@ -352,13 +477,15 @@
       presenceTimer = setInterval(heartbeat, 60_000);
     }
     if (socialView === 'notifications') {
-      socialContent.append(header);
-      await renderNotifications(socialContent);
+      await renderNotifications(viewContent);
       return;
     }
     if (socialView === 'friends' || socialView === 'messages') {
-      socialContent.append(header);
-      await renderConnections(socialContent, user, socialView === 'messages');
+      await renderConnections(viewContent, user, socialView === 'messages');
+      return;
+    }
+    if (socialView === 'nearby') {
+      await renderNearby(viewContent);
       return;
     }
 
@@ -366,9 +493,24 @@
     const profileSummary = node('summary', 'cloud-name', `Profilim · @${profile.username}`);
     const profileForm = node('form', 'cloud-form');
     profileCard.open = true;
-    profileForm.append(avatar(profile), node('p', '', profile.bio || 'Henüz profil açıklaması eklemedin.'));
+    const photoWrap = node('div', 'profile-photo-wrap');
+    const profilePhoto = avatar(profile);
     profileForm.append(node('p', 'cloud-info', 'Profil fotoğrafın ve profil bilgilerin sosyal alanda görünür.'));
-    const avatarPicker = node('input'); avatarPicker.type = 'file'; avatarPicker.accept = 'image/*'; avatarPicker.setAttribute('aria-label', 'Profil fotoğrafı seç');
+    const avatarPicker = node('input'); avatarPicker.type = 'file'; avatarPicker.accept = 'image/*'; avatarPicker.setAttribute('aria-label', 'Profil fotoğrafı seç'); avatarPicker.hidden = true;
+    const editPhoto = button('✎', () => avatarPicker.click(), 'profile-photo-pencil');
+    editPhoto.setAttribute('aria-label', 'Profil fotoğrafını değiştir');
+    photoWrap.append(profilePhoto, editPhoto);
+    avatarPicker.onchange = () => {
+      const file = avatarPicker.files?.[0];
+      if (!file) return;
+      const previewUrl = URL.createObjectURL(file);
+      profilePhoto.src = previewUrl;
+      profilePhoto.alt = 'Yeni profil fotoğrafı önizlemesi';
+      profilePhoto.onload = () => URL.revokeObjectURL(previewUrl);
+    };
+    const profileSummaryBlock = node('div', 'profile-summary');
+    profileSummaryBlock.append(photoWrap, node('p', '', profile.bio || 'Henüz profil açıklaması eklemedin.'));
+    profileForm.append(profileSummaryBlock);
     const firstName = node('input'); firstName.value = profile.first_name || ''; firstName.placeholder = 'Ad (zorunlu)'; firstName.maxLength = 48; firstName.required = true;
     const lastName = node('input'); lastName.value = profile.last_name || ''; lastName.placeholder = 'Soyad (isteğe bağlı)'; lastName.maxLength = 48;
     const username = node('input'); username.value = profile.username || ''; username.placeholder = 'Kullanıcı adı'; username.maxLength = 24;
@@ -398,128 +540,91 @@
       finally { saveProfile.disabled = false; }
     };
     profileCard.append(profileSummary, profileForm);
-    const privacyLabel = node('label', 'cloud-inline');
-    const privacy = node('input'); privacy.type = 'checkbox'; privacy.checked = !!profile.is_private;
-    privacyLabel.append(privacy, node('span', '', 'Gizli profil (onaylı takipçiler ve arkadaşlar görebilir)'));
-    privacy.onchange = async () => {
-      privacy.disabled = true;
-      try { await cloud.setPrivate(privacy.checked); toast('Profil gizliliği güncellendi'); }
-      catch (error) { privacy.checked = !privacy.checked; showMessage(profileCard, errorText(error), true); }
-      finally { privacy.disabled = false; }
-    };
-    profileCard.append(privacyLabel);
-
-    const nearbyCard = node('section', 'cloud-card');
-    nearbyCard.append(node('b', '', 'Yakındakiler'));
-    nearbyCard.append(node('p', 'cloud-info', 'Konum paylaşımı varsayılan olarak kapalıdır. Açarsan yaklaşık konumun, özelliği açan kişilere yalnızca mesafe olarak gösterilir; tam konum paylaşılmaz. Konum uygulama açıkken güncellenir, 1 saatten eski paylaşımlar listeden çıkar. İstediğin zaman kapatabilirsin.'));
-    const nearbyToggle = node('input'); nearbyToggle.type = 'checkbox'; nearbyToggle.disabled = true;
-    const nearbyLabel = node('label', 'cloud-inline');
-    nearbyLabel.append(nearbyToggle, node('span', '', 'Yakınlarda görün'));
-    const nearbyListButton = button('Yakınımdakileri göster', async () => {
-      nearbyListButton.disabled = true;
-      try {
-        const location = await requestApproximateLocation();
-        await cloud.updateNearbyLocation(location.latitude, location.longitude);
-        const people = await cloud.nearbyPeople();
-        nearbyResults.replaceChildren();
-        if (!people.length) nearbyResults.append(node('p', 'cloud-info', 'Yakınında paylaşımını açmış kullanıcı bulunamadı.'));
-        people.forEach(person => {
-          const row = node('div', 'cloud-row cloud-card');
-          const identity = node('div', 'cloud-grow');
-          identity.append(node('div', 'cloud-name', nameOf(person)), node('div', 'cloud-small', `${Number(person.distance_km).toLocaleString('tr-TR', {maximumFractionDigits: 1})} km uzakta`));
-          row.append(avatar(person), identity);
-          nearbyResults.append(row);
-        });
-      } catch (error) { showMessage(nearbyCard, errorText(error), true); }
-      finally { nearbyListButton.disabled = !nearbyToggle.checked; }
-    });
-    nearbyListButton.disabled = true;
-    const nearbyResults = node('div');
-    nearbyCard.append(nearbyLabel, nearbyListButton, nearbyResults);
-    try {
-      nearbyToggle.checked = await cloud.nearbyStatus();
-      nearbyToggle.disabled = false;
-      nearbyListButton.disabled = !nearbyToggle.checked;
-      if (nearbyToggle.checked) startNearbyRefresh();
-    } catch (error) { showMessage(nearbyCard, errorText(error), true); }
-    nearbyToggle.onchange = async () => {
-      nearbyToggle.disabled = true;
-      try {
-        if (nearbyToggle.checked) {
-          const location = await requestApproximateLocation();
-          await cloud.updateNearbyLocation(location.latitude, location.longitude);
-          nearbyListButton.disabled = false;
-          startNearbyRefresh(false);
-          toast('Yakındakiler paylaşımı açıldı');
-        } else {
-          stopNearbyRefresh();
-          await cloud.clearNearbyLocation();
-          nearbyResults.replaceChildren();
-          nearbyListButton.disabled = true;
-          toast('Yakındakiler paylaşımı kapatıldı');
-        }
-      } catch (error) {
-        nearbyToggle.checked = !nearbyToggle.checked;
-        if (nearbyToggle.checked) startNearbyRefresh(false);
-        showMessage(nearbyCard, errorText(error), true);
-      } finally { nearbyToggle.disabled = false; }
-    };
-
-    const compose = node('form', 'cloud-card cloud-form');
-    compose.append(node('b', '', 'Paylaşım oluştur'));
-    compose.append(node('p', 'cloud-info', profile.is_private
-      ? 'Gönderilerini onaylı takipçilerin ve arkadaşların görebilir. Hassas kişisel bilgi paylaşma.'
-      : 'Gönderilerin sosyal alandaki kullanıcılara açıktır. Hassas kişisel bilgi paylaşma.'));
-    const body = node('textarea'); body.placeholder = 'Ne paylaşmak istersin?'; body.maxLength = 2000;
-    const photo = node('input'); photo.type = 'file'; photo.accept = 'image/*'; photo.setAttribute('aria-label', 'Gönderiye fotoğraf ekle');
-    const publish = node('button', 'primary', 'Paylaş'); publish.type = 'submit';
-    compose.append(body, photo, publish);
-    compose.onsubmit = async event => {
+    const composer = node('form', 'social-composer cloud-form');
+    const composerAvatar = avatar(profile);
+    const prompts = [
+      'Bugünkü antrenmanında seni en çok ne zorladı?',
+      'Bugün kendinle ilgili neye sevindin?',
+      'Sıradaki fitness hedefin ne?',
+      'Antrenmanda öğrendiğin bir şeyi paylaşır mısın?',
+      'Bugün enerjin nasıl?',
+      'Topluluktan hangi konuda öneri istersin?'
+    ];
+    let promptIndex = Math.floor(Math.random() * prompts.length);
+    if (promptIndex === lastPromptIndex) promptIndex = (promptIndex + 1) % prompts.length;
+    lastPromptIndex = promptIndex;
+    const composeText = node('input', 'social-composer-input');
+    composeText.type = 'text'; composeText.placeholder = prompts[promptIndex]; composeText.maxLength = 2000;
+    composeText.setAttribute('aria-label', 'Yeni paylaşım yaz');
+    const photo = node('input'); photo.type = 'file'; photo.accept = 'image/*'; photo.hidden = true; photo.setAttribute('aria-label', 'Gönderiye fotoğraf ekle');
+    const photoButton = button('＋', () => photo.click(), 'cloud-icon');
+    photoButton.setAttribute('aria-label', 'Gönderiye fotoğraf ekle');
+    const publish = node('button', 'social-composer-submit', 'Paylaş'); publish.type = 'submit';
+    const options = node('div', 'social-composer-options cloud-row');
+    const tag = node('select');
+    [['Genel', 'Genel'], ['Antrenman', 'Antrenman'], ['Hedef', 'Hedef'], ['İlerleme', 'İlerleme']]
+      .forEach(([value, label]) => tag.add(new Option(label, value)));
+    tag.setAttribute('aria-label', 'Gönderi etiketi');
+    const visibility = node('select');
+    [
+      ['public', 'Herkes'],
+      ['friends', 'Arkadaşlar'],
+      ['followers', 'Takipçiler']
+    ].forEach(([value, label]) => visibility.add(new Option(label, value)));
+    visibility.value = profile.is_private ? 'followers' : 'public';
+    visibility.setAttribute('aria-label', 'Gönderi görünürlüğü');
+    options.append(tag, visibility);
+    composer.append(composerAvatar, composeText, photoButton, publish, photo, options);
+    const photoLabel = node('span', 'cloud-small');
+    photo.onchange = () => { photoLabel.textContent = photo.files?.[0]?.name || ''; };
+    composer.append(photoLabel);
+    composer.onsubmit = async event => {
       event.preventDefault();
-      if (!body.value.trim() && !photo.files?.[0]) { showMessage(compose, 'Metin veya fotoğraf ekleyin.', true); return; }
+      if (!composeText.value.trim() && !photo.files?.[0]) { showMessage(composer, 'Metin veya fotoğraf ekleyin.', true); return; }
       publish.disabled = true;
       try {
         let imageUrl = null;
         if (photo.files?.[0]) imageUrl = await cloud.uploadImage(await compressImage(photo.files[0]), user.id);
-        await cloud.createPost({author_id: user.id, body: body.value.trim(), image_url: imageUrl});
+        await cloud.createPost({
+          author_id: user.id,
+          body: composeText.value.trim(),
+          image_url: imageUrl,
+          tag: tag.value,
+          visibility: visibility.value,
+          comments_enabled: true
+        });
         await renderSocial();
         toast('Paylaşım yayınlandı');
-      } catch (error) { showMessage(compose, errorText(error), true); }
+      } catch (error) { showMessage(composer, errorText(error), true); }
       finally { publish.disabled = false; }
     };
     const feed = node('div');
     feed.append(node('p', 'cloud-info', 'Paylaşımlar yükleniyor…'));
-    const blocks = node('details', 'cloud-card');
-    blocks.append(node('summary', 'cloud-name', 'Engellenen hesaplar'));
-    const blocksList = node('div');
-    blocks.append(blocksList);
-    blocks.addEventListener('toggle', async () => {
-      if (!blocks.open || blocks.dataset.loaded) return;
-      blocks.dataset.loaded = '1';
-      try {
-        const values = await cloud.blockedUsers(user.id);
-        blocksList.replaceChildren();
-        if (!values.length) blocksList.append(node('p', 'cloud-info', 'Engellenen hesap yok.'));
-        values.forEach(item => {
-          const row = node('div', 'cloud-row');
-          row.append(node('span', 'cloud-grow', nameOf(item.profiles)), button('Engeli kaldır', async () => {
-            try { await cloud.unblockUser(item.blocked_id); blocks.dataset.loaded = ''; await renderSocial(); }
-            catch (error) { showMessage(row, errorText(error), true); }
-          }));
-          blocksList.append(row);
-        });
-      } catch (error) { showMessage(blocksList, errorText(error), true); }
-    });
     if (socialView === 'profile') {
-      socialContent.append(header, profileCard, blocks);
+      viewContent.append(profileCard);
       return;
     }
-    socialContent.append(header, nearbyCard, compose, feed);
+    const feedTabs = node('div', 'social-feed-tabs');
+    const newTab = button('Yeni', () => { feedFilter = 'new'; renderSocial(); });
+    const friendsTab = button('Arkadaşlarım', () => { feedFilter = 'friends'; renderSocial(); });
+    newTab.classList.toggle('active', feedFilter === 'new');
+    friendsTab.classList.toggle('active', feedFilter === 'friends');
+    feedTabs.append(newTab, friendsTab);
+    viewContent.append(composer, feedTabs, feed);
     try {
-      const posts = await cloud.posts();
+      let authors = null;
+      if (feedFilter === 'friends') {
+        const friendships = await cloud.friendships();
+        authors = [user.id, ...friendships.filter(item => item.status === 'accepted')
+          .map(item => item.requester_id === user.id ? item.recipient_id : item.requester_id)];
+        authors = [...new Set(authors)];
+      }
+      const posts = await cloud.posts(authors);
       feed.replaceChildren();
       posts.forEach(post => feed.append(postCard(post, user)));
-      if (!posts.length) feed.append(node('p', 'cloud-info', 'Henüz paylaşım yok. İlk paylaşımı sen yap.'));
+      if (!posts.length) feed.append(node('p', 'cloud-info', feedFilter === 'friends'
+        ? 'Arkadaşlarının henüz paylaşımı yok.'
+        : 'Henüz paylaşım yok. İlk paylaşımı sen yap.'));
     } catch (error) { showMessage(feed, errorText(error), true); }
   }
 
@@ -592,15 +697,29 @@
       section.append(follows);
     }
     const list = node('div');
+    let messageSearch = null;
+    let searchVersion = 0;
+    if (messagesOnly) {
+      messageSearch = node('input');
+      messageSearch.type = 'search';
+      messageSearch.placeholder = cloud.hasHiddenChatCode()
+        ? 'Sohbetlerde ara veya gizli sohbet kodunu gir'
+        : 'Sohbetlerde ara';
+      messageSearch.setAttribute('aria-label', 'Sohbetlerde ara veya gizli sohbet kodunu gir');
+      section.append(messageSearch);
+      section.append(node('p', 'cloud-info', cloud.hasHiddenChatCode()
+        ? 'Gizli sohbetleri açmak için belirlediğin kodu yaz.'
+        : 'Sohbet gizlemek için Ayarlar’da gizli sohbet kodu oluştur.'));
+    }
     section.append(list);
     try {
       const [friendships, presence] = await Promise.all([cloud.friendships(), cloud.presence()]);
       const visible = messagesOnly ? friendships.filter(item => item.status === 'accepted') : friendships;
-      if (!visible.length) list.append(node('p', 'cloud-info', messagesOnly ? 'Mesajlaşmak için önce arkadaş ekle.' : 'Henüz arkadaş veya istek yok.'));
-      visible.forEach(item => {
+      const renderFriend = (item, isHidden = false) => {
         const incoming = item.recipient_id === user.id;
         const profile = incoming ? item.requester : item.recipient;
         const otherId = incoming ? item.requester_id : item.recipient_id;
+        const chatHidden = isHidden || cloud.isChatHidden(otherId);
         const row = node('div', 'cloud-comment');
         const heading = node('div', 'cloud-row');
         heading.append(avatar(profile), node('span', 'cloud-grow', nameOf(profile)));
@@ -616,8 +735,20 @@
             try { await cloud.acceptFriend(item.id); await renderSocial(); }
             catch (error) { showMessage(row, errorText(error), true); }
           }));
+        } else if (chatHidden && !messagesOnly) {
+          actions.append(button('Gizli sohbet', () => toast('Erişim için Mesajlar sekmesinde gizli sohbet kodunu gir.')));
         } else {
           actions.append(button('Mesaj', () => renderConversation(parent, user, otherId, profile)));
+        }
+        if (messagesOnly && cloud.hasHiddenChatCode()) {
+          actions.append(button(isHidden ? 'Gizliliği kaldır' : 'Gizle', async () => {
+            try {
+              if (isHidden) await cloud.unhideChat(otherId);
+              else await cloud.hideChat(otherId);
+              renderMessageRows(messageSearch.value);
+              toast(isHidden ? 'Sohbet ana listeye alındı' : 'Sohbet gizlendi');
+            } catch (error) { showMessage(row, errorText(error), true); }
+          }));
         }
         if (!messagesOnly) actions.append(button(item.status === 'pending' ? 'İsteği kaldır' : 'Arkadaşlıktan çıkar', async () => {
           if (!confirm(item.status === 'pending' ? 'İstek kaldırılsın mı?' : 'Arkadaşlıktan çıkarılsın mı?')) return;
@@ -626,8 +757,122 @@
         }));
         row.append(actions);
         list.append(row);
-      });
+      };
+      const matchesSearch = (item, query) => {
+        if (!query) return true;
+        const profile = item.requester_id === user.id ? item.recipient : item.requester;
+        return `${nameOf(profile)} ${profile?.username || ''}`.toLocaleLowerCase('tr-TR')
+          .includes(query.toLocaleLowerCase('tr-TR'));
+      };
+      function renderMessageRows(rawQuery = '') {
+        const query = rawQuery.trim();
+        list.replaceChildren();
+        const hiddenIds = new Set(cloud.hiddenChats());
+        const standard = visible.filter(item => !hiddenIds.has(item.requester_id === user.id ? item.recipient_id : item.requester_id));
+        const standardMatches = standard.filter(item => matchesSearch(item, query));
+        standardMatches.forEach(item => renderFriend(item));
+        if (hiddenChatsUnlocked) {
+          const hidden = visible.filter(item => hiddenIds.has(item.requester_id === user.id ? item.recipient_id : item.requester_id))
+            .filter(item => matchesSearch(item, query));
+          if (hidden.length) {
+            list.append(node('b', 'cloud-info', 'Gizli sohbetler'));
+            hidden.forEach(item => renderFriend(item, true));
+          }
+        }
+        if (!list.childNodes.length) {
+          const note = query ? 'Bu aramayla eşleşen sohbet yok.'
+            : !visible.length ? 'Mesajlaşmak için önce arkadaş ekle.'
+              : !hiddenChatsUnlocked && hiddenIds.size ? 'Gizli sohbetleri görmek için kodu gir.'
+                : 'Henüz sohbet yok.';
+          list.append(node('p', 'cloud-info', note));
+        }
+      }
+      if (messagesOnly) {
+        messageSearch.oninput = async () => {
+          const query = messageSearch.value.trim();
+          const version = ++searchVersion;
+          if ([...query].length >= 3 && cloud.hasHiddenChatCode()) {
+            try {
+              if (await cloud.verifyHiddenChatCode(query)) {
+                if (version !== searchVersion) return;
+                hiddenChatsUnlocked = true;
+                messageSearch.value = '';
+                renderMessageRows();
+                toast('Gizli sohbetler açıldı');
+                return;
+              }
+            } catch (error) { showMessage(section, errorText(error), true); return; }
+          }
+          if (version === searchVersion) renderMessageRows(query);
+        };
+        renderMessageRows();
+      } else {
+        if (!visible.length) list.append(node('p', 'cloud-info', 'Henüz arkadaş veya istek yok.'));
+        visible.forEach(item => renderFriend(item));
+      }
     } catch (error) { showMessage(list, errorText(error), true); }
+  }
+
+  async function renderNearby(parent) {
+    const card = node('section', 'cloud-card');
+    card.append(node('p', 'cloud-info', 'Yakınlardaki kişiler yalnızca yaklaşık mesafeni görür; tam konumun paylaşılmaz.'));
+    const toggle = node('input'); toggle.type = 'checkbox'; toggle.disabled = true;
+    const label = node('label', 'cloud-inline');
+    label.append(toggle, node('span', '', 'Yakınlarda görün'));
+    const results = node('div', 'nearby-grid');
+    const refresh = button('Yakındakileri göster', loadNearby);
+    refresh.disabled = true;
+    card.append(label, refresh, results);
+    parent.append(card);
+    async function loadNearby() {
+      refresh.disabled = true;
+      try {
+        const location = await requestApproximateLocation();
+        await cloud.updateNearbyLocation(location.latitude, location.longitude);
+        const people = await cloud.nearbyPeople();
+        results.replaceChildren();
+        if (!people.length) results.append(node('p', 'cloud-info', 'Yakınında paylaşımını açmış kullanıcı bulunamadı.'));
+        people.forEach(person => {
+          const item = node('div', 'nearby-person');
+          item.append(avatar(person), node('span', 'nearby-person-name', nameOf(person)),
+            node('span', 'nearby-person-distance', `${Number(person.distance_km).toLocaleString('tr-TR', {maximumFractionDigits: 1})} km`));
+          results.append(item);
+        });
+      } catch (error) { showMessage(card, errorText(error), true); }
+      finally { refresh.disabled = !toggle.checked; }
+    }
+    try {
+      toggle.checked = await cloud.nearbyStatus();
+      toggle.disabled = false;
+      refresh.disabled = !toggle.checked;
+      if (toggle.checked) {
+        startNearbyRefresh();
+        await loadNearby();
+      }
+    } catch (error) { showMessage(card, errorText(error), true); }
+    toggle.onchange = async () => {
+      toggle.disabled = true;
+      try {
+        if (toggle.checked) {
+          const location = await requestApproximateLocation();
+          await cloud.updateNearbyLocation(location.latitude, location.longitude);
+          startNearbyRefresh(false);
+          refresh.disabled = false;
+          await loadNearby();
+          toast('Yakındakiler paylaşımı açıldı');
+        } else {
+          stopNearbyRefresh();
+          await cloud.clearNearbyLocation();
+          results.replaceChildren();
+          refresh.disabled = true;
+          toast('Yakındakiler paylaşımı kapatıldı');
+        }
+      } catch (error) {
+        toggle.checked = !toggle.checked;
+        if (toggle.checked) startNearbyRefresh(false);
+        showMessage(card, errorText(error), true);
+      } finally { toggle.disabled = false; }
+    };
   }
 
   async function renderNotifications(parent) {
@@ -636,8 +881,10 @@
     parent.append(section);
     try {
       const values = await cloud.notifications();
-      if (!values.length) section.append(node('p', 'cloud-info', 'Henüz bildirim yok.'));
-      values.forEach(item => {
+      const visible = values.filter(item => item.kind !== 'message' ||
+        (!cloud.isChatMuted(item.actor_id) && !cloud.isChatHidden(item.actor_id)));
+      if (!visible.length) section.append(node('p', 'cloud-info', 'Henüz bildirim yok.'));
+      visible.forEach(item => {
         const row = node('div', 'cloud-row cloud-comment');
         const label = item.kind === 'post' ? 'yeni bir gönderi paylaştı' :
           item.kind === 'message' ? 'sana mesaj gönderdi' :
@@ -654,14 +901,71 @@
 
   async function renderConversation(parent, user, otherId, profile) {
     const card = node('section', 'cloud-card');
-    card.append(node('b', '', nameOf(profile)));
+    const header = node('div', 'cloud-row');
+    header.append(node('b', 'cloud-grow', nameOf(profile)));
+    const options = node('details', 'cloud-menu');
+    const optionsButton = node('summary', '', '⋯');
+    optionsButton.setAttribute('aria-label', 'Sohbet seçenekleri');
+    const menuItems = node('div', 'cloud-menu-items');
+    const closeMenu = () => { options.open = false; };
+    const muted = cloud.isChatMuted(otherId);
+    menuItems.append(button(muted ? 'Sesi aç' : 'Sessize al', async () => {
+      try {
+        if (muted) await cloud.unmuteChat(otherId);
+        else await cloud.muteChat(otherId);
+        closeMenu();
+        toast(muted ? 'Sohbet bildirimlerinin sesi açıldı' : 'Bu cihazdaki sohbet bildirimleri sessize alındı');
+      } catch (error) { showMessage(card, errorText(error), true); }
+    }));
+    const hidden = cloud.isChatHidden(otherId);
+    if (hidden) {
+      menuItems.append(button('Sohbeti ana listeye çıkar', async () => {
+        try {
+          await cloud.unhideChat(otherId);
+          hiddenChatsUnlocked = false;
+          closeMenu();
+          await renderSocial();
+          toast('Sohbet ana listeye alındı');
+        } catch (error) { showMessage(card, errorText(error), true); }
+      }));
+    } else if (cloud.hasHiddenChatCode()) {
+      menuItems.append(button('Sohbeti gizle', async () => {
+        try {
+          await cloud.hideChat(otherId);
+          hiddenChatsUnlocked = false;
+          socialView = 'messages';
+          await renderSocial();
+          toast('Sohbet gizlendi');
+        } catch (error) { showMessage(card, errorText(error), true); }
+      }));
+    } else {
+      menuItems.append(button('Gizli sohbet kodunu ayarla', () => {
+        closeMenu();
+        document.getElementById('settingsButton').click();
+      }));
+    }
+    menuItems.append(button('Kişiyi engelle', async () => {
+      if (!confirm(`${nameOf(profile)} engellensin mi?`)) return;
+      try {
+        await cloud.blockUser(otherId);
+        hiddenChatsUnlocked = false;
+        await renderSocial();
+      } catch (error) { showMessage(card, errorText(error), true); }
+    }));
+    menuItems.append(button('Kişiyi bildir', async () => {
+      const reason = prompt(`${nameOf(profile)} için bildirim nedeni:`, '');
+      if (reason == null || !reason.trim()) return;
+      if (reason.trim().length > 500) { showMessage(card, 'Bildirim nedeni en fazla 500 karakter olabilir.', true); return; }
+      try {
+        await cloud.report('profile', otherId, reason.trim());
+        closeMenu();
+        toast('Bildirimin alındı');
+      } catch (error) { showMessage(card, errorText(error), true); }
+    }));
+    options.append(optionsButton, menuItems);
+    header.append(options);
     const messages = node('div');
     const refresh = button('Mesajları yenile', load);
-    const block = button('Engelle', async () => {
-      if (!confirm(`${nameOf(profile)} engellensin mi?`)) return;
-      try { await cloud.blockUser(otherId); await renderSocial(); }
-      catch (error) { showMessage(card, errorText(error), true); }
-    });
     const form = node('form', 'cloud-form');
     const input = node('textarea'); input.placeholder = 'Mesaj yaz'; input.maxLength = 2000; input.required = true;
     const send = node('button', 'smallbtn', 'Gönder'); send.type = 'submit';
@@ -695,7 +999,7 @@
       } catch (error) { showMessage(messages, errorText(error), true); }
       finally { refresh.disabled = false; }
     }
-    card.append(refresh, block, messages, form);
+    card.append(header, refresh, messages, form);
     parent.replaceChildren(card);
     card.prepend(button('‹ Geri', renderSocial));
     await load();
@@ -996,12 +1300,18 @@
   }
 
   window.fitRehberHandleAuthLink = async function (callbackUrl) {
+    hiddenChatsUnlocked = false;
     document.querySelectorAll('.tabs button,.view').forEach(element => element.classList.remove('active'));
     const socialTab = document.querySelector('[data-view="social"]');
     socialTab.classList.add('active');
     document.getElementById('social').classList.add('active');
-    document.querySelector('.fixedtimer').hidden = true;
+    document.getElementById('restTimer').hidden = true;
     document.getElementById('socialNav').hidden = false;
+    document.getElementById('socialNav').querySelectorAll('[data-social-view]').forEach(button => {
+      button.classList.toggle('active', button.dataset.socialView === 'feed');
+    });
+    document.querySelector('.header').hidden = true;
+    document.querySelector('.shell').classList.add('social-mode');
     try {
       await cloud.handleAuthCallback(callbackUrl);
       await renderSocial();
@@ -1014,9 +1324,16 @@
   };
 
   document.querySelector('[data-view="social"]').addEventListener('click', renderSocial);
+  document.querySelectorAll('.tabs button').forEach(item => {
+    item.addEventListener('click', () => {
+      if (item.dataset.view !== 'social') hiddenChatsUnlocked = false;
+    });
+  });
   document.querySelectorAll('[data-social-view]').forEach(item => {
     item.addEventListener('click', () => {
+      if (item.dataset.socialView !== 'messages') hiddenChatsUnlocked = false;
       socialView = item.dataset.socialView;
+      document.querySelectorAll('[data-social-view]').forEach(button => button.classList.toggle('active', button === item));
       renderSocial();
     });
   });

@@ -509,7 +509,7 @@ function measurementHistory() {
 }
 function renderMeasurementProgress(content, entries) {
   const hero = document.createElement('section'); hero.className = 'progress-hero';
-  const eyebrow = document.createElement('div'); eyebrow.className = 'eyebrow'; eyebrow.textContent = 'FITREHBER PRO · KİŞİSEL TAKİP';
+  const eyebrow = document.createElement('div'); eyebrow.className = 'eyebrow'; eyebrow.textContent = 'FITCREW · KİŞİSEL TAKİP';
   const title = document.createElement('h2'); title.textContent = 'Ölçü gelişimin';
   const summary = document.createElement('div'); summary.className = 'progress-summary';
   const latest = entries[entries.length - 1]?.item;
@@ -651,12 +651,246 @@ const backupButtons = document.createElement('div'); backupButtons.className = '
 backupButtons.append(exportButton, importButton);
 backupPanel.append(backupTitle, backupButtons, fileInput);
 document.getElementById('backupArea').append(backupPanel);
+let accountSettingsRender = 0;
+async function renderAccountSettings() {
+  const renderId = ++accountSettingsRender;
+  const area = document.getElementById('accountSettings');
+  const cloud = window.FitRehberCloud;
+  const user = cloud?.user;
+  area.replaceChildren();
+
+  const accountPanel = document.createElement('div');
+  accountPanel.className = 'panel';
+  const accountTitle = document.createElement('b');
+  accountTitle.textContent = 'Hesap ve güvenlik';
+  accountPanel.append(accountTitle);
+  if (!user) {
+    const note = document.createElement('p');
+    note.className = 'muted';
+    note.textContent = 'Şifre ve gizlilik ayarları için FitCrew hesabına giriş yap.';
+    const login = document.createElement('button');
+    login.className = 'smallbtn';
+    login.textContent = 'Sosyal hesaba giriş yap';
+    login.onclick = () => document.querySelector('[data-view="social"]').click();
+    accountPanel.append(note, login);
+    area.append(accountPanel);
+  } else {
+    const email = document.createElement('p');
+    email.className = 'muted';
+    email.textContent = user.email || 'Hesap e-postası';
+    accountPanel.append(email);
+    area.append(accountPanel);
+
+    const passwordPanel = document.createElement('div');
+    passwordPanel.className = 'panel';
+    const passwordTitle = document.createElement('b');
+    passwordTitle.textContent = 'Şifre değiştir';
+    const passwordForm = document.createElement('form');
+    const newPassword = document.createElement('input');
+    newPassword.type = 'password';
+    newPassword.minLength = 8;
+    newPassword.required = true;
+    newPassword.autocomplete = 'new-password';
+    newPassword.placeholder = 'Yeni şifre (en az 8 karakter)';
+    const confirmPassword = document.createElement('input');
+    confirmPassword.type = 'password';
+    confirmPassword.minLength = 8;
+    confirmPassword.required = true;
+    confirmPassword.autocomplete = 'new-password';
+    confirmPassword.placeholder = 'Yeni şifreyi tekrar gir';
+    const updatePassword = document.createElement('button');
+    updatePassword.className = 'smallbtn';
+    updatePassword.type = 'submit';
+    updatePassword.textContent = 'Şifreyi güncelle';
+    passwordForm.append(newPassword, confirmPassword, updatePassword);
+    passwordPanel.append(passwordTitle, passwordForm);
+    area.append(passwordPanel);
+    passwordForm.onsubmit = async event => {
+      event.preventDefault();
+      if (newPassword.value !== confirmPassword.value) {
+        toast('Şifreler eşleşmiyor');
+        return;
+      }
+      updatePassword.disabled = true;
+      try {
+        await cloud.updatePassword(newPassword.value);
+        passwordForm.reset();
+        toast('Şifren güncellendi');
+      } catch (error) {
+        toast(error.message || 'Şifre güncellenemedi');
+      } finally {
+        updatePassword.disabled = false;
+      }
+    };
+
+    const privacyPanel = document.createElement('div');
+    privacyPanel.className = 'panel';
+    const privacyTitle = document.createElement('b');
+    privacyTitle.textContent = 'Gizlilik';
+    privacyPanel.append(privacyTitle);
+    area.append(privacyPanel);
+    try {
+      const profile = await cloud.profile();
+      if (renderId !== accountSettingsRender) return;
+      const label = document.createElement('label');
+      label.className = 'row';
+      const text = document.createElement('span');
+      text.textContent = 'Gizli profil';
+      const privateProfile = document.createElement('input');
+      privateProfile.type = 'checkbox';
+      privateProfile.checked = !!profile?.is_private;
+      privateProfile.setAttribute('aria-label', 'Gizli profil');
+      label.append(text, privateProfile);
+      const hint = document.createElement('p');
+      hint.className = 'muted';
+      hint.textContent = 'Yalnızca onaylı takipçilerin ve arkadaşların gönderilerini görebilir.';
+      privacyPanel.append(label, hint);
+      privateProfile.onchange = async () => {
+        privateProfile.disabled = true;
+        try {
+          await cloud.setPrivate(privateProfile.checked);
+          toast('Gizlilik tercihin güncellendi');
+        } catch (error) {
+          privateProfile.checked = !privateProfile.checked;
+          toast(error.message || 'Gizlilik tercihi güncellenemedi');
+        } finally {
+          privateProfile.disabled = false;
+        }
+      };
+    } catch (error) {
+      const message = document.createElement('p');
+      message.className = 'muted';
+      message.textContent = error.message || 'Gizlilik ayarları yüklenemedi';
+      privacyPanel.append(message);
+    }
+
+    const hiddenChatsPanel = document.createElement('div');
+    hiddenChatsPanel.className = 'panel';
+    const hiddenChatsTitle = document.createElement('b');
+    hiddenChatsTitle.textContent = 'Gizli sohbet kodu';
+    const hiddenChatsHint = document.createElement('p');
+    hiddenChatsHint.className = 'muted';
+    hiddenChatsHint.textContent = 'Mesajlar bölümündeki arama alanına bu kodu yazarak gizli sohbetleri aç. En az 3 karakter kullan; kodu unutursan değiştirmek için mevcut kod gerekir. Kod ve gizli sohbet listesi bu cihazda saklanır; sohbet içeriği şifrelenmez.';
+    const hiddenChatsForm = document.createElement('form');
+    const currentChatCode = document.createElement('input');
+    currentChatCode.type = 'password';
+    currentChatCode.autocomplete = 'current-password';
+    currentChatCode.placeholder = 'Mevcut kod';
+    const hasChatCode = cloud.hasHiddenChatCode();
+    currentChatCode.hidden = !hasChatCode;
+    currentChatCode.required = hasChatCode;
+    const newChatCode = document.createElement('input');
+    newChatCode.type = 'password';
+    newChatCode.minLength = 3;
+    newChatCode.required = true;
+    newChatCode.autocomplete = 'new-password';
+    newChatCode.placeholder = hasChatCode ? 'Yeni kod (en az 3 karakter)' : 'Kod belirle (en az 3 karakter)';
+    const confirmChatCode = document.createElement('input');
+    confirmChatCode.type = 'password';
+    confirmChatCode.minLength = 3;
+    confirmChatCode.required = true;
+    confirmChatCode.autocomplete = 'new-password';
+    confirmChatCode.placeholder = 'Yeni kodu tekrar gir';
+    const saveChatCode = document.createElement('button');
+    saveChatCode.className = 'smallbtn';
+    saveChatCode.type = 'submit';
+    saveChatCode.textContent = hasChatCode ? 'Kodu değiştir' : 'Kod oluştur';
+    hiddenChatsForm.append(currentChatCode, newChatCode, confirmChatCode, saveChatCode);
+    hiddenChatsPanel.append(hiddenChatsTitle, hiddenChatsHint, hiddenChatsForm);
+    area.append(hiddenChatsPanel);
+    hiddenChatsForm.onsubmit = async event => {
+      event.preventDefault();
+      if (newChatCode.value !== confirmChatCode.value) {
+        toast('Gizli sohbet kodları eşleşmiyor');
+        return;
+      }
+      saveChatCode.disabled = true;
+      try {
+        await cloud.setHiddenChatCode(newChatCode.value, currentChatCode.value);
+        hiddenChatsForm.reset();
+        toast(hasChatCode ? 'Gizli sohbet kodu değiştirildi' : 'Gizli sohbet kodu oluşturuldu');
+        await renderAccountSettings();
+      } catch (error) {
+        toast(error.message || 'Gizli sohbet kodu kaydedilemedi');
+      } finally {
+        saveChatCode.disabled = false;
+      }
+    };
+
+    const blockedPanel = document.createElement('details');
+    blockedPanel.className = 'panel';
+    const blockedTitle = document.createElement('summary');
+    blockedTitle.textContent = 'Engellenen kişiler';
+    const blockedList = document.createElement('div');
+    blockedPanel.append(blockedTitle, blockedList);
+    area.append(blockedPanel);
+    try {
+      const blocked = await cloud.blockedUsers(user.id);
+      if (renderId !== accountSettingsRender) return;
+      if (!blocked.length) {
+        const empty = document.createElement('p');
+        empty.className = 'muted';
+        empty.textContent = 'Engellenen hesap yok.';
+        blockedList.append(empty);
+      }
+      blocked.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'row';
+        const name = document.createElement('span');
+        const profile = item.profiles || {};
+        name.textContent = [profile.first_name, profile.last_name].filter(Boolean).join(' ') ||
+          profile.display_name || (profile.username ? `@${profile.username}` : 'FitCrew kullanıcısı');
+        const unblock = document.createElement('button');
+        unblock.className = 'smallbtn';
+        unblock.textContent = 'Engeli kaldır';
+        unblock.onclick = async () => {
+          unblock.disabled = true;
+          try {
+            await cloud.unblockUser(item.blocked_id);
+            await renderAccountSettings();
+          } catch (error) {
+            unblock.disabled = false;
+            toast(error.message || 'Engel kaldırılamadı');
+          }
+        };
+        row.append(name, unblock);
+        blockedList.append(row);
+      });
+    } catch (error) {
+      const message = document.createElement('p');
+      message.className = 'muted';
+      message.textContent = error.message || 'Engellenen kişiler yüklenemedi';
+      blockedList.append(message);
+    }
+  }
+
+  const appearancePanel = document.createElement('div');
+  appearancePanel.className = 'panel';
+  const appearanceTitle = document.createElement('b');
+  appearanceTitle.textContent = 'Görünüm';
+  const themeButton = document.createElement('button');
+  themeButton.className = 'smallbtn';
+  const updateThemeLabel = () => {
+    themeButton.textContent = document.documentElement.dataset.theme === 'light' ? 'Koyu temaya geç' : 'Açık temaya geç';
+  };
+  updateThemeLabel();
+  themeButton.onclick = () => {
+    document.getElementById('themeToggle').click();
+    updateThemeLabel();
+  };
+  appearancePanel.append(appearanceTitle, themeButton);
+  area.append(appearancePanel);
+}
+document.querySelectorAll('.tabs button').forEach(button => button.addEventListener('click', () => {
+  if (button.dataset.view === 'settings') renderAccountSettings();
+}));
+document.getElementById('settingsButton').addEventListener('click', renderAccountSettings);
 exportButton.onclick = () => {
   const data = JSON.stringify({format: 'fitrehber-backup', version: 1, state});
   if (window.FitRehberBackup) window.FitRehberBackup.exportBackup(data);
   else {
     const url = URL.createObjectURL(new Blob([data], {type:'application/json'}));
-    const link = document.createElement('a'); link.href = url; link.download = 'FitRehber-yedek.json'; link.click();
+    const link = document.createElement('a'); link.href = url; link.download = 'FitCrew-yedek.json'; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 };

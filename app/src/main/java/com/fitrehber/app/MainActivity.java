@@ -194,7 +194,7 @@ public final class MainActivity extends Activity {
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("application/json");
-                intent.putExtra(Intent.EXTRA_TITLE, "FitRehber-yedek.json");
+                intent.putExtra(Intent.EXTRA_TITLE, "FitCrew-yedek.json");
                 try {
                     startActivityForResult(intent, EXPORT_BACKUP);
                 } catch (android.content.ActivityNotFoundException e) {

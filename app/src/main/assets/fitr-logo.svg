@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="FitR kaslı kol ve dambıl simgesi">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="FitCrew kaslı kol ve dambıl simgesi">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop stop-color="#17243a"/>
@@ -25,5 +25,5 @@
   <path d="M257 167c11-15 23-22 38-23 13-1 24 6 29 16l-20 39-41 24-19-14 13-42Z" fill="#ffd7b1" stroke="#8a3c27" stroke-width="6" stroke-linejoin="round"/>
   <path d="M211 252c17-17 37-27 57-27 20 0 35 8 45 21-18 4-33 14-45 30-18-7-36-14-57-14m122-67c-7 15-18 27-34 34m-82 93c16-16 34-25 55-28m46 24c16-10 31-14 47-13" fill="none" stroke="#a9432b" stroke-width="11" stroke-linecap="round"/>
   <path d="M190 384c28 17 58 22 91 17" fill="none" stroke="#ffe0bd" stroke-width="10" stroke-linecap="round" opacity=".8"/>
-  <text x="256" y="472" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="900" letter-spacing="1" fill="#f7f8fc">FIT<tspan fill="#60a5fa">R</tspan></text>
+  <text x="256" y="472" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="900" letter-spacing="1" fill="#f7f8fc">Fit<tspan fill="#60a5fa">Crew</tspan></text>
 </svg>

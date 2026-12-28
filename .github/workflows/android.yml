@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build signed FitCrew APK
 
 on:
   push:
@@ -32,19 +32,14 @@ jobs:
           KEY_ALIAS: ${{ secrets.FITREHBER_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.FITREHBER_KEY_PASSWORD }}
         run: |
-          if [ -n "$SIGNING_KEY" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            umask 077
-            printf '%s' "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/fitrehber-release.jks"
-            echo "APK_FILE=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_ENV"
-            echo "BUILD_TASK=assembleRelease" >> "$GITHUB_ENV"
-          elif [ "$GITHUB_EVENT_NAME" = "release" ]; then
-            echo "::error::Release signing secrets are not configured. See README.md."
+          if [ -z "$SIGNING_KEY" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Stable APK signing secrets are required. See README.md."
             exit 1
-          else
-            echo "::warning::Release signing secrets are not configured; building a debug APK for testing only."
-            echo "APK_FILE=app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
-            echo "BUILD_TASK=assembleDebug" >> "$GITHUB_ENV"
           fi
+          umask 077
+          printf '%s' "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/fitcrew-release.p12"
+          echo "APK_FILE=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_ENV"
+          echo "BUILD_TASK=assembleRelease" >> "$GITHUB_ENV"
       - name: Install Android SDK
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Build installable APK
@@ -54,7 +49,7 @@ jobs:
           FITREHBER_KEY_PASSWORD: ${{ secrets.FITREHBER_KEY_PASSWORD }}
         run: |
           if [ "$BUILD_TASK" = "assembleRelease" ]; then
-            export FITREHBER_KEYSTORE="$RUNNER_TEMP/fitrehber-release.jks"
+            export FITREHBER_KEYSTORE="$RUNNER_TEMP/fitcrew-release.p12"
           fi
           ./gradlew --no-daemon "$BUILD_TASK"
       - name: Verify APK signing
@@ -63,11 +58,11 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FitRehber-Android
+          name: FitCrew-Android
           path: ${{ env.APK_FILE }}
           if-no-files-found: error
       - name: Attach APK to published release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" app/build/outputs/apk/release/app-release.apk#FitRehber-Pro.apk --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" app/build/outputs/apk/release/app-release.apk#FitCrew.apk --clobber

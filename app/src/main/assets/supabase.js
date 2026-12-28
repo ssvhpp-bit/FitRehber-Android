@@ -120,6 +120,41 @@
     return encodeURIComponent(value);
   }
 
+  function currentUserId() {
+    const userId = session()?.user?.id;
+    if (!userId) throw new Error('Önce giriş yapın');
+    return userId;
+  }
+
+  function hiddenChatKey(kind) {
+    return `fitrehber_${kind}_${encode(currentUserId())}`;
+  }
+
+  async function hiddenChatCodeHash(code, userId) {
+    if (!window.crypto?.subtle || typeof TextEncoder === 'undefined') {
+      throw new Error('Bu cihaz gizli sohbet kodunu güvenli biçimde saklayamıyor');
+    }
+    const input = new TextEncoder().encode(`fitrehber-hidden-chat-v1:${userId}:${code}`);
+    const digest = await window.crypto.subtle.digest('SHA-256', input);
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  function readChatIds(kind) {
+    const stored = localStorage.getItem(hiddenChatKey(kind));
+    if (!stored) return [];
+    try {
+      const ids = JSON.parse(stored);
+      if (!Array.isArray(ids) || !ids.every(id => typeof id === 'string')) throw new Error();
+      return ids;
+    } catch (error) {
+      throw new Error('Sohbet tercihleri okunamadı');
+    }
+  }
+
+  function readHiddenChats() {
+    return readChatIds('hidden_chats');
+  }
+
   window.FitRehberCloud = {
     get available() {
       return !!(bridge && config.url && config.publishableKey);
@@ -182,6 +217,12 @@
       signedImages.clear();
       saveSession(value);
       return value;
+    },
+    updatePassword(password) {
+      return request('/auth/v1/user', {
+        method: 'PUT',
+        body: JSON.stringify({password})
+      });
     },
     async signOut() {
       try {
@@ -264,8 +305,9 @@
       signedImages.set(storedUrl, {url, expires: Date.now() + 30_000});
       return url;
     },
-    posts() {
-      return request('/rest/v1/posts?select=id,author_id,body,image_url,created_at,profiles(username,first_name,last_name,display_name,avatar_url),post_likes(user_id)&order=created_at.desc&limit=30');
+    posts(authorIds = null) {
+      const filter = authorIds ? `&author_id=in.(${authorIds.map(encode).join(',')})` : '';
+      return request(`/rest/v1/posts?select=id,author_id,body,image_url,created_at,tag,visibility,comments_enabled,is_pinned,profiles(username,first_name,last_name,display_name,avatar_url),post_likes(user_id)&order=is_pinned.desc,created_at.desc&limit=50${filter}`);
     },
     createPost(value) {
       return request('/rest/v1/posts', {
@@ -279,6 +321,18 @@
       return request('/rest/v1/rpc/edit_own_post', {
         method: 'POST',
         body: JSON.stringify({p_post_id: id, p_body: body})
+      });
+    },
+    updatePostOptions(id, options) {
+      return request('/rest/v1/rpc/update_own_post_options', {
+        method: 'POST',
+        body: JSON.stringify({
+          p_post_id: id,
+          p_visibility: options.visibility,
+          p_tag: options.tag,
+          p_comments_enabled: options.comments_enabled,
+          p_is_pinned: options.is_pinned
+        })
       });
     },
     likePost(id) {
@@ -348,6 +402,57 @@
     deleteMessage(id) {
       return request(`/rest/v1/direct_messages?id=eq.${encode(id)}`, {method: 'DELETE'});
     },
+    hasHiddenChatCode() {
+      return !!localStorage.getItem(hiddenChatKey('hidden_chat_code'));
+    },
+    async setHiddenChatCode(code, currentCode = '') {
+      const userId = currentUserId();
+      const value = String(code || '').trim();
+      if ([...value].length < 3) throw new Error('Gizli sohbet kodu en az 3 karakter olmalı');
+      const key = hiddenChatKey('hidden_chat_code');
+      const existing = localStorage.getItem(key);
+      if (existing && !(await this.verifyHiddenChatCode(currentCode))) {
+        throw new Error('Mevcut gizli sohbet kodu doğru değil');
+      }
+      localStorage.setItem(key, await hiddenChatCodeHash(value, userId));
+    },
+    async verifyHiddenChatCode(code) {
+      const userId = currentUserId();
+      const value = String(code || '').trim();
+      if ([...value].length < 3) return false;
+      const stored = localStorage.getItem(hiddenChatKey('hidden_chat_code'));
+      return !!stored && stored === await hiddenChatCodeHash(value, userId);
+    },
+    hiddenChats() {
+      return readHiddenChats();
+    },
+    isChatHidden(userId) {
+      return readHiddenChats().includes(userId);
+    },
+    hideChat(userId) {
+      const currentId = currentUserId();
+      if (!this.hasHiddenChatCode()) throw new Error('Önce Ayarlar’dan gizli sohbet kodu oluşturun');
+      if (!userId || userId === currentId) throw new Error('Sohbet seçimi geçersiz');
+      const ids = readHiddenChats();
+      if (!ids.includes(userId)) ids.push(userId);
+      localStorage.setItem(hiddenChatKey('hidden_chats'), JSON.stringify(ids));
+    },
+    unhideChat(userId) {
+      const ids = readHiddenChats().filter(id => id !== userId);
+      localStorage.setItem(hiddenChatKey('hidden_chats'), JSON.stringify(ids));
+    },
+    isChatMuted(userId) {
+      return readChatIds('muted_chats').includes(userId);
+    },
+    muteChat(userId) {
+      const ids = readChatIds('muted_chats');
+      if (!ids.includes(userId)) ids.push(userId);
+      localStorage.setItem(hiddenChatKey('muted_chats'), JSON.stringify(ids));
+    },
+    unmuteChat(userId) {
+      const ids = readChatIds('muted_chats').filter(id => id !== userId);
+      localStorage.setItem(hiddenChatKey('muted_chats'), JSON.stringify(ids));
+    },
     heartbeat() {
       return request('/rest/v1/rpc/social_heartbeat', {method: 'POST', body: '{}'});
     },
@@ -358,7 +463,7 @@
       return request(`/rest/v1/social_presence?user_id=eq.${encode(session().user.id)}`, {method: 'DELETE'});
     },
     notifications() {
-      return request('/rest/v1/social_notifications?select=id,kind,created_at,profiles!social_notifications_actor_id_fkey(username,first_name,last_name,display_name,avatar_url)&order=created_at.desc&limit=50');
+      return request('/rest/v1/social_notifications?select=id,actor_id,kind,created_at,profiles!social_notifications_actor_id_fkey(username,first_name,last_name,display_name,avatar_url)&order=created_at.desc&limit=50');
     },
     deleteNotification(id) {
       return request(`/rest/v1/social_notifications?id=eq.${encode(id)}`, {method: 'DELETE'});

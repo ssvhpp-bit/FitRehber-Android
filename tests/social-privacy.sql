@@ -15,14 +15,27 @@ select set_config('request.jwt.claim.sub', :'viewer_id', true);
 delete from public.user_blocks where blocker_id = :'viewer_id' and blocked_id = :'owner_id';
 select set_config('request.jwt.claim.sub', :'owner_id', true);
 select public.social_set_private(true);
-insert into public.posts (id, author_id, body, image_url)
+insert into public.posts (id, author_id, body, image_url, visibility, tag, comments_enabled, is_pinned)
 values (:'post_id', :'owner_id', 'private',
-  'https://rwloomhfuxihcekhpatk.supabase.co/storage/v1/object/public/community-media/' || :'owner_id' || '/test.jpg');
+  'https://rwloomhfuxihcekhpatk.supabase.co/storage/v1/object/public/community-media/' || :'owner_id' || '/test.jpg',
+  'public', 'Genel', true, false);
+select public.update_own_post_options(:'post_id', 'followers', 'Hedef', false, true);
+select set_config('test.post_id', :'post_id', true);
+do $$
+begin
+  if not exists (
+    select 1 from public.posts
+    where id = current_setting('test.post_id')::uuid
+      and visibility = 'followers' and tag = 'Hedef'
+      and not comments_enabled and is_pinned
+  ) then
+    raise exception 'Post options were not saved';
+  end if;
+end $$;
 
 select set_config('request.jwt.claim.sub', :'viewer_id', true);
 select public.social_follow(:'owner_id');
 select set_config('test.owner_id', :'owner_id', true);
-select set_config('test.post_id', :'post_id', true);
 select set_config('test.viewer_id', :'viewer_id', true);
 do $$
 begin

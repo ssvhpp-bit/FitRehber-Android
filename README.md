@@ -1,8 +1,8 @@
-# FitRehber Pro for Android
+# FitCrew for Android
 
-Native Android WebView shell for the offline-first FitRehber workout planner. The app includes program tabs, set weight and repetition tracking, an automatic rest timer, workout history and calendar, body measurements with personal trend charts and comparisons (including shoulders and left/right arm and leg entries), favorites, equipment filters, and JSON backup and restore. Custom programs and days can be deleted, and exercises can be added from the library to the active program day. Data stays on the device unless exported.
+Native Android WebView shell for the offline-first FitCrew workout planner. The app includes program tabs, set weight and repetition tracking, an automatic rest timer, workout history and calendar, body measurements with personal trend charts and comparisons (including shoulders and left/right arm and leg entries), favorites, equipment filters, and JSON backup and restore. Custom programs and days can be deleted, and exercises can be added from the library to the active program day. Data stays on the device unless exported.
 
-Program and day controls are under Programım; backups and reset are in Ayarlar. The header switches between light and dark themes. Koçum and Sosyal use Supabase and require the one-time setup below before sign-up and online data become available. Sign-up requires a first name; surname is optional.
+Program and day controls are under Programım. Ayarlar includes password updates, private-profile controls, blocked-account management and a local hidden-chat code when signed in, along with theme selection, backups and reset. Hidden-chat codes and muted/hidden chat preferences stay on the current device; they do not encrypt messages or sync to other devices. Koçum and Sosyal use Supabase and require the one-time setup below before sign-up and online data become available. Sign-up requires a first name; surname is optional.
 
 ## Supabase setup
 
@@ -13,7 +13,7 @@ The Android client uses the Supabase Project URL and publishable key configured 
 3. Enable email/password sign-in in Supabase Auth. Email confirmation follows the project's Auth settings.
 4. Coach accounts must be granted by the project owner in SQL Editor after the user creates an account, for example: `update public.profiles set is_coach = true where id = (select id from auth.users where email = 'coach@example.com');`
 
-Social profiles are public by default. A private profile's posts, bio, and photos are limited to its owner, approved followers, and accepted friends; the username and name remain discoverable in search. Followers of a private profile must be approved. Only accepted friends can message each other. Blocking removes friendship and following in both directions. Notifications are in-app only, and the online indicator is approximate and visible to friends for up to five minutes after the last heartbeat.
+Social profiles are public by default. A private profile's posts, bio, and photos are limited to its owner, approved followers, and accepted friends; the username and name remain discoverable in search. Followers of a private profile must be approved. Individual posts can be limited to friends or followers, tagged, pinned, and have comments turned off. Only accepted friends can message each other. Blocking removes friendship and following in both directions. Notifications are in-app only, and the online indicator is approximate and visible to friends for up to five minutes after the last heartbeat.
 
 **Privacy migration:** `202612280005_social_privacy.sql` makes the existing `community-media` bucket private without moving or deleting objects. Existing app versions will no longer display community photos after it runs; deploy the new app together with the migration. New clients obtain 60-second signed photo links; links already issued may remain usable until they expire. Previously public URLs, downloaded copies and external caches cannot be recalled. The migration stops if unexpected permissive read policies are present; review and reconcile those policies before applying it. Back up the project before changing storage permissions.
 
@@ -31,11 +31,11 @@ The program cards, library and Form view show bundled movement visuals. Some ima
 
 ## Build
 
-Open this project in Android Studio or run `./gradlew assembleDebug` with Android SDK 36 installed. The installable debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+Open this project in Android Studio or run `./gradlew assembleRelease` with Android SDK 36 installed and `FITREHBER_KEYSTORE`, `FITREHBER_KEYSTORE_PASSWORD`, `FITREHBER_KEY_ALIAS`, and `FITREHBER_KEY_PASSWORD` set. The installable signed APK is generated at `app/build/outputs/apk/release/app-release.apk`. The Android application ID remains `com.fitrehber.app` so signed updates keep the same package identity.
 
-GitHub Actions builds a debug artifact for testing if signing secrets are absent. Debug artifacts from separate CI runs may not update one another because each runner can use a different debug key. A release requires `FITREHBER_KEYSTORE_BASE64` (base64-encoded keystore), `FITREHBER_KEYSTORE_PASSWORD`, `FITREHBER_KEY_ALIAS`, and `FITREHBER_KEY_PASSWORD` as GitHub Actions secrets. Never commit or cache a signing key. Back up the key securely outside CI: losing it prevents signing compatible app updates.
+GitHub Actions now fails instead of producing an APK with a temporary debug key when signing secrets are absent. Configure `FITREHBER_KEYSTORE_BASE64` (base64-encoded keystore), `FITREHBER_KEYSTORE_PASSWORD`, `FITREHBER_KEY_ALIAS`, and `FITREHBER_KEY_PASSWORD` as GitHub Actions secrets. Never commit or cache a signing key. Keep a secure offline backup: losing the key prevents signing compatible app updates.
 
-The signing key previously generated in the Actions cache with a published password should be treated as compromised. Replace it with a new, securely held key before releasing. APKs signed with a different key cannot update the installed app in place. Export a JSON backup from the installed app before uninstalling, if that version supports backup; otherwise existing local data may be lost.
+The installed v1.0.14 test APK was signed by a temporary CI debug key whose private key is unavailable. Android cannot install a differently signed APK over it, so export a JSON backup, uninstall that old APK once, and install the new stable-key APK. After that one-time change, future APKs signed with the same stored release key update in place. The signing key is not recoverable from the APK's public certificate.
 
 ## Install
 

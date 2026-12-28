@@ -1,6 +1,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const {webcrypto} = require('node:crypto');
+const {TextEncoder} = require('node:util');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
@@ -10,6 +12,7 @@ async function main() {
     access_token: 'access', refresh_token: 'refresh', user: {id: 'user-id'}
   })]]);
   const window = {};
+  window.crypto = webcrypto;
   const bridge = {
     config: () => JSON.stringify({url: 'https://example.test', publishableKey: 'key'}),
     request(id, method, path, token, body) {
@@ -18,6 +21,7 @@ async function main() {
       if (path.startsWith('/storage/v1/object/sign/')) {
         response = {signedURL: '/object/sign/community-media/user-id/photo.jpg?token=short'};
       } else if (path === '/rest/v1/rpc/social_follow') response = 'pending';
+      else if (path.startsWith('/rest/v1/social_notifications')) response = [];
       queueMicrotask(() => window.fitRehberCloudResponse(id, JSON.stringify({
         status: 200, body: JSON.stringify(response)
       })));
@@ -25,7 +29,7 @@ async function main() {
   };
   window.FitRehberApi = bridge;
   const context = {
-    window, console, URL, URLSearchParams, setTimeout, clearTimeout,
+    window, console, URL, URLSearchParams, TextEncoder, setTimeout, clearTimeout,
     localStorage: {
       getItem: key => storage.get(key) || null,
       setItem: (key, value) => storage.set(key, value),
@@ -42,6 +46,32 @@ async function main() {
   await assert.rejects(cloud.imageUrl('https://example.test/storage/v1/object/public/community-media/../photo.jpg'), /geçersiz/);
   assert.equal(await cloud.followUser('other-id'), 'pending');
   assert.deepEqual(JSON.parse(requests.at(-1).body), {p_target: 'other-id'});
+  assert.equal(cloud.hasHiddenChatCode(), false);
+  assert.throws(() => cloud.hideChat('other-id'), /Ayarlar/);
+  await assert.rejects(cloud.setHiddenChatCode('ab'), /3 karakter/);
+  await cloud.setHiddenChatCode('🔒42');
+  assert.equal(cloud.hasHiddenChatCode(), true);
+  assert.equal([...storage.values()].some(value => value === '🔒42'), false);
+  assert.equal(await cloud.verifyHiddenChatCode('wrong-code'), false);
+  assert.equal(await cloud.verifyHiddenChatCode(' 🔒42 '), true);
+  await assert.rejects(cloud.setHiddenChatCode('new-code', 'wrong-code'), /Mevcut/);
+  await cloud.setHiddenChatCode('new-code', '🔒42');
+  assert.equal(await cloud.verifyHiddenChatCode('new-code'), true);
+  cloud.hideChat('other-id');
+  assert.equal(cloud.isChatHidden('other-id'), true);
+  cloud.unhideChat('other-id');
+  assert.equal(cloud.isChatHidden('other-id'), false);
+  cloud.muteChat('other-id');
+  assert.equal(cloud.isChatMuted('other-id'), true);
+  cloud.unmuteChat('other-id');
+  assert.equal(cloud.isChatMuted('other-id'), false);
+  await cloud.notifications();
+  assert.match(requests.at(-1).path, /select=id,actor_id,kind/);
+  await cloud.updatePassword('new-password-123');
+  assert.equal(requests.at(-1).method, 'PUT');
+  assert.equal(requests.at(-1).path, '/auth/v1/user');
+  assert.equal(requests.at(-1).token, 'access');
+  assert.deepEqual(JSON.parse(requests.at(-1).body), {password: 'new-password-123'});
   await cloud.signOut();
   storage.set('fitrehber_cloud_session', JSON.stringify({access_token: 'new', refresh_token: 'new', user: {id: 'new-user'}}));
   await cloud.imageUrl(original);

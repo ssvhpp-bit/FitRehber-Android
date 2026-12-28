@@ -40,6 +40,25 @@ featureStyle.textContent = `
 .measurement-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .measurement-pair label{display:block}
 .measurement-pair input{margin-top:3px}
+.progress-hero{background:linear-gradient(135deg,#172b46,#142033 58%,#172b46);border:1px solid #31527a;border-radius:16px;padding:17px;margin-bottom:12px}
+.progress-hero .eyebrow{color:#93c5fd;font-size:10px;font-weight:800;letter-spacing:1.2px}
+.progress-hero h2{font-size:21px;margin:4px 0}
+.progress-hero p{margin:0;color:#bdc9dc;font-size:12px}
+.progress-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.progress-summary>div{background:#0b122066;border:1px solid #ffffff16;border-radius:10px;padding:9px}
+.progress-summary b,.progress-summary span{display:block}
+.progress-summary b{font-size:15px}
+.progress-summary span{font-size:10px;color:#bdc9dc}
+.measurement-chart{padding:13px;margin-bottom:11px}
+.measurement-chart select{margin:8px 0 2px}
+.measurement-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.measurement-chart .chart-grid{stroke:#334155;stroke-width:1}
+.measurement-chart .chart-line{fill:none;stroke:#60a5fa;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.measurement-chart .chart-point{fill:#bfdbfe;stroke:#2563eb;stroke-width:2}
+.measurement-chart .chart-label{fill:#9aa7bd;font:10px system-ui,Roboto,Arial,sans-serif}
+.measurement-change{font-size:12px;color:var(--muted);margin:7px 0 0}
+.measurement-change strong{color:var(--text)}
+.measurement-empty{font-size:12px;color:var(--muted);margin:10px 0 2px}
 .program-tab-wrap,.day-chip-wrap{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
 .delete-chip{padding:5px 8px;color:#fca5a5;border:1px solid var(--border);border-radius:9px;background:var(--surface2)}
 .program-add-workout{width:100%;margin:4px 0 10px}
@@ -473,13 +492,95 @@ const measurementDisplayFields = [
   ...measurementPairs.flat(),
   ['arm', 'Kol (eski kayıt)'], ['thigh', 'Bacak (eski kayıt)']
 ];
+let selectedMeasurementMetric = 'weight';
+const measurementTrackedFields = [...measurementFields, ...measurementPairs.flat()];
+function measurementHistory() {
+  return state.measurements
+    .map((item, index) => ({item, index}))
+    .filter(({item}) => item && typeof item.date === 'string' && item.values && typeof item.values === 'object')
+    .sort((a, b) => a.item.date.localeCompare(b.item.date) || a.index - b.index);
+}
+function renderMeasurementProgress(content, entries) {
+  const hero = document.createElement('section'); hero.className = 'progress-hero';
+  const eyebrow = document.createElement('div'); eyebrow.className = 'eyebrow'; eyebrow.textContent = 'FITREHBER PRO · KİŞİSEL TAKİP';
+  const title = document.createElement('h2'); title.textContent = 'Gelişimim';
+  const intro = document.createElement('p'); intro.textContent = 'Vücut ölçülerini kaydet, değişimini kendi geçmişinle takip et.';
+  const summary = document.createElement('div'); summary.className = 'progress-summary';
+  const latest = entries[entries.length - 1]?.item;
+  [[String(entries.length), 'ölçüm kaydı'], [latest ? latest.date : 'Henüz yok', 'son kayıt']].forEach(([value, label]) => {
+    const item = document.createElement('div');
+    const strong = document.createElement('b'); strong.textContent = value;
+    const caption = document.createElement('span'); caption.textContent = label;
+    item.append(strong, caption); summary.append(item);
+  });
+  hero.append(eyebrow, title, intro, summary); content.append(hero);
+
+  const chart = document.createElement('section'); chart.className = 'card measurement-chart';
+  const chartHeading = document.createElement('b'); chartHeading.textContent = 'Ölçü trendin';
+  const metric = document.createElement('select'); metric.setAttribute('aria-label', 'Trend grafiği için ölçü seçin');
+  measurementTrackedFields.forEach(([key, label]) => metric.add(new Option(label, key)));
+  if (!measurementTrackedFields.some(([key]) => key === selectedMeasurementMetric)) selectedMeasurementMetric = 'weight';
+  metric.value = selectedMeasurementMetric;
+  metric.onchange = () => { selectedMeasurementMetric = metric.value; renderMeasurements(); };
+  chart.append(chartHeading, metric);
+  const field = measurementTrackedFields.find(([key]) => key === selectedMeasurementMetric);
+  const points = entries.map(({item}) => ({
+    date: item.date,
+    value: item.values[selectedMeasurementMetric]
+  })).filter(point => Number.isFinite(point.value) && point.value > 0);
+  if (points.length < 2) {
+    const empty = document.createElement('p'); empty.className = 'measurement-empty';
+    empty.textContent = points.length
+      ? 'Trend grafiği için bu ölçüye bir kayıt daha ekle.'
+      : 'Bu ölçü için henüz kayıt yok. İlk ölçümünü ekleyerek takibe başla.';
+    chart.append(empty);
+  } else {
+    const width = 320, height = 132, padX = 18, padY = 18;
+    const values = points.map(point => point.value);
+    const min = Math.min(...values), max = Math.max(...values), spread = max - min || Math.max(max * .08, 1);
+    const coords = points.map((point, index) => ({
+      x: padX + index * (width - padX * 2) / (points.length - 1),
+      y: height - padY - (point.value - (min - spread * .1)) / (spread * 1.2) * (height - padY * 2)
+    }));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `${field[1]} ölçülerinin tarih içindeki değişimi`);
+    const grid = document.createElementNS(svg.namespaceURI, 'path');
+    grid.setAttribute('class', 'chart-grid'); grid.setAttribute('d', `M${padX} ${height / 2}H${width - padX}`);
+    const line = document.createElementNS(svg.namespaceURI, 'polyline');
+    line.setAttribute('class', 'chart-line'); line.setAttribute('points', coords.map(point => `${point.x},${point.y}`).join(' '));
+    svg.append(grid, line);
+    coords.forEach((point, index) => {
+      const circle = document.createElementNS(svg.namespaceURI, 'circle');
+      circle.setAttribute('class', 'chart-point'); circle.setAttribute('cx', point.x); circle.setAttribute('cy', point.y); circle.setAttribute('r', '4');
+      circle.setAttribute('aria-label', `${points[index].date}: ${points[index].value}`);
+      svg.append(circle);
+    });
+    const first = document.createElementNS(svg.namespaceURI, 'text'); first.setAttribute('class', 'chart-label');
+    first.setAttribute('x', padX); first.setAttribute('y', height - 2); first.textContent = points[0].date;
+    const last = document.createElementNS(svg.namespaceURI, 'text'); last.setAttribute('class', 'chart-label');
+    last.setAttribute('x', width - padX); last.setAttribute('y', height - 2); last.setAttribute('text-anchor', 'end'); last.textContent = points[points.length - 1].date;
+    svg.append(first, last); chart.append(svg);
+    const previous = points[points.length - 2], current = points[points.length - 1];
+    const change = document.createElement('p'); change.className = 'measurement-change';
+    const delta = current.value - previous.value, unit = selectedMeasurementMetric === 'weight' ? ' kg' : ' cm';
+    change.textContent = `Son iki kayıt: ${previous.value}${unit} → ${current.value}${unit} · `;
+    const difference = document.createElement('strong');
+    difference.textContent = `${delta > 0 ? '+' : ''}${Number(delta.toFixed(1))}${unit}`;
+    change.append(difference); chart.append(change);
+  }
+  content.append(chart);
+}
 function renderMeasurements() {
   const content = document.getElementById('measurementContent');
   content.replaceChildren();
+  const entries = measurementHistory();
+  renderMeasurementProgress(content, entries);
   const form = document.createElement('form'); form.className = 'panel';
-  const heading = document.createElement('b'); heading.textContent = 'Vücut ölçüleri';
+  const heading = document.createElement('b'); heading.textContent = 'Yeni ölçüm kaydı';
   const note = document.createElement('p'); note.className = 'feature-note';
-  note.textContent = 'İstediğiniz alanları doldurun. Ölçüler cihazınızda saklanır ve yedeğe dahil edilir.';
+  note.textContent = 'İstediğin alanları doldur. Kayıtların cihazında saklanır ve yedeğe dahil edilir.';
   form.append(heading, note);
   const dateLabel = document.createElement('label'); dateLabel.textContent = 'Tarih';
   const date = document.createElement('input'); date.type = 'date'; date.required = true; date.value = localDateKey(new Date());
@@ -512,7 +613,7 @@ function renderMeasurements() {
     renderMeasurements(); toast('Ölçüler kaydedildi');
   };
   content.append(form);
-  [...state.measurements].map((item, index) => ({item,index})).reverse().forEach(({item,index}) => {
+  [...entries].reverse().forEach(({item,index}) => {
     const card = document.createElement('div'); card.className = 'card';
     const top = document.createElement('div'); top.className = 'row';
     const title = document.createElement('b'); title.textContent = item.date;

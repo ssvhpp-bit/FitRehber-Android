@@ -399,6 +399,20 @@
         sender_id: session().user.id, recipient_id: userId, body
       }));
     },
+    messageRequests() {
+      const id = encode(session().user.id);
+      return request(`/rest/v1/social_message_requests?select=id,sender_id,recipient_id,body,status,created_at,sender:profiles!social_message_requests_sender_id_fkey(id,username,first_name,last_name,display_name,avatar_url),recipient:profiles!social_message_requests_recipient_id_fkey(id,username,first_name,last_name,display_name,avatar_url)&or=(sender_id.eq.${id},recipient_id.eq.${id})&order=created_at.desc&limit=50`);
+    },
+    requestMessage(userId, body) {
+      return request('/rest/v1/rpc/request_social_message', {
+        method: 'POST', body: JSON.stringify({p_recipient: userId, p_body: body})
+      });
+    },
+    respondMessageRequest(id, accept) {
+      return request('/rest/v1/rpc/respond_social_message', {
+        method: 'POST', body: JSON.stringify({p_id: id, p_accept: accept})
+      });
+    },
     deleteMessage(id) {
       return request(`/rest/v1/direct_messages?id=eq.${encode(id)}`, {method: 'DELETE'});
     },
@@ -464,6 +478,9 @@
     },
     notifications() {
       return request('/rest/v1/social_notifications?select=id,actor_id,kind,created_at,profiles!social_notifications_actor_id_fkey(username,first_name,last_name,display_name,avatar_url)&order=created_at.desc&limit=50');
+    },
+    notificationCount() {
+      return request('/rest/v1/rpc/social_notification_count', {method: 'POST', body: '{}'});
     },
     deleteNotification(id) {
       return request(`/rest/v1/social_notifications?id=eq.${encode(id)}`, {method: 'DELETE'});

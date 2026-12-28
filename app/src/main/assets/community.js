@@ -8,6 +8,9 @@
   let socialView = 'feed';
   let socialRenderVersion = 0;
   let presenceTimer = 0;
+  let notificationRefreshTimer = 0;
+  let notificationFadeTimer = 0;
+  let lastNotificationCount = null;
   let feedFilter = 'new';
   let lastPromptIndex = -1;
   let hiddenChatsUnlocked = false;
@@ -40,6 +43,10 @@
   #social .social-brand{font-family:Georgia,'Times New Roman',serif;font-size:25px;font-weight:700;letter-spacing:-.7px;color:#151515}
   #social .social-page-title{font-size:18px;font-weight:700;color:#151515}
   #social .social-topbar .smallbtn{background:transparent;border:0;color:#333}
+  #social .social-notification-button{position:relative;flex:none;width:38px;height:38px;font-size:23px}
+  #social .notification-badge{position:absolute;top:-2px;left:-2px;min-width:17px;height:17px;padding:0 4px;border-radius:10px;background:#d93025;color:#fff;font-size:10px;line-height:17px;text-align:center;opacity:1;transition:opacity .45s ease,transform .45s ease;transform:scale(1)}
+  #social .notification-badge.is-fading{opacity:0;transform:scale(.75);pointer-events:none}
+  #social .notification-badge[hidden]{display:none}
   #social .social-account-actions{display:flex;flex-direction:column;align-items:center;gap:0;flex:none}
   #social .social-account-actions .cloud-icon{padding:1px 8px}
   #social .social-account-actions .social-signout{padding:2px 6px;background:transparent;color:#777;font-size:10px}
@@ -67,13 +74,23 @@
   #social .cloud-menu-items{background:#fff;color:#171717;border-color:#eaeaea}
   #social .cloud-menu-items button{color:#222}
   #social .profile-summary{display:flex;align-items:center;gap:18px;padding:10px 4px 16px}
+  #social .profile-overview{display:flex;align-items:center;gap:18px;padding:18px 4px 12px}
+  #social .profile-overview .cloud-avatar{width:82px;height:82px;flex:0 0 82px}
+  #social .profile-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 0 14px}
+  #social .profile-stat{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;background:transparent;color:#171717}
+  #social .profile-stat strong{font-size:15px}
+  #social .profile-stat span{font-size:10px;color:#777}
+  #social .profile-section-tabs{display:flex;gap:6px;overflow:auto;border-top:1px solid #eee;border-bottom:1px solid #eee}
+  #social .profile-section-tabs button{flex:1;min-width:max-content;padding:10px 8px;background:transparent;color:#777;font-size:11px}
+  #social .profile-section-tabs button.active{border-bottom:2px solid #171717;color:#171717;font-weight:700}
   #social .profile-photo-wrap{width:92px;height:92px;position:relative;flex:0 0 92px}
   #social .profile-photo-wrap .cloud-avatar{width:92px;height:92px}
   #social .profile-photo-pencil{position:absolute;right:0;bottom:0;width:31px;height:31px;border:2px solid #fff;border-radius:50%;background:#191919;color:#fff}
   #social .avatar-crop-editor{width:100%;margin:12px 0;padding:14px;border:1px solid #e8e1d5;border-radius:14px;background:#faf8f4}
   #social .avatar-crop-stage{width:min(68vw,220px);aspect-ratio:1;margin:0 auto 10px;overflow:hidden;border:3px solid #fff;border-radius:50%;background:#eee8dc;box-shadow:0 2px 12px #0002;touch-action:none;cursor:grab}
   #social .avatar-crop-stage:active{cursor:grabbing}
-  #social .avatar-crop-stage img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none;user-select:none;will-change:transform}
+  #social .avatar-crop-stage img{position:absolute;left:50%;top:50%;display:block;max-width:none;object-fit:fill;pointer-events:none;user-select:none;will-change:transform}
+  #social .avatar-crop-stage{position:relative}
   #social .avatar-crop-editor label{display:block;color:#575149;font-size:12px}
   #social .avatar-crop-editor input[type=range]{width:100%;accent-color:#927b57}
   #social .avatar-crop-hint{margin:2px 0 0;color:#777;font-size:11px;text-align:center}
@@ -165,6 +182,33 @@
       closeAvatarPreview();
     }
   });
+  async function refreshNotificationBadge() {
+    try {
+      const count = Number(await cloud.notificationCount());
+      const badge = document.querySelector('#socialNotificationButton .notification-badge');
+      if (!badge) { lastNotificationCount = count; return; }
+      if (count === lastNotificationCount) return;
+      lastNotificationCount = count;
+      clearTimeout(notificationFadeTimer);
+      if (!count) {
+        badge.hidden = true;
+        badge.classList.remove('is-fading');
+        return;
+      }
+      badge.textContent = count > 99 ? '99+' : String(count);
+      badge.hidden = false;
+      badge.classList.remove('is-fading');
+      notificationFadeTimer = setTimeout(() => badge.classList.add('is-fading'), 1500);
+    } catch (error) {
+      if (socialContent.isConnected) showMessage(socialContent, `Bildirimler alınamadı: ${errorText(error)}`, true);
+    }
+  }
+  function startNotificationRefresh() {
+    if (!notificationRefreshTimer) {
+      refreshNotificationBadge();
+      notificationRefreshTimer = setInterval(refreshNotificationBadge, 30_000);
+    }
+  }
   async function cropAvatar(source, zoom, offsetX, offsetY, stage) {
     const side = Math.min(source.naturalWidth, source.naturalHeight) / zoom;
     const stageScale = stage.clientWidth / Math.min(source.naturalWidth, source.naturalHeight);
@@ -459,13 +503,29 @@
     socialContent.replaceChildren();
     if (!cloud?.available) { paintUnavailable(socialContent); return; }
     const user = sessionUser();
-    if (!user) { paintAuth(socialContent); return; }
+    if (!user) {
+      if (notificationRefreshTimer) clearInterval(notificationRefreshTimer);
+      notificationRefreshTimer = 0;
+      lastNotificationCount = null;
+      paintAuth(socialContent);
+      return;
+    }
     const header = node('div', 'social-topbar');
     const top = node('div', 'cloud-row');
     const titles = {feed: 'FitCrew', nearby: 'Yakındakiler', friends: 'Arkadaşlar', messages: 'Mesajlar', notifications: 'Bildirimler', profile: 'Profilim'};
     const title = node('b', socialView === 'feed' ? 'social-brand cloud-grow' : 'social-page-title cloud-grow', titles[socialView] || 'FitCrew');
     const viewContent = node('main', 'social-body');
     top.append(title);
+    const notificationButton = button('🔔', () => {
+      socialView = 'notifications';
+      renderSocial();
+    }, 'cloud-icon social-notification-button');
+    notificationButton.id = 'socialNotificationButton';
+    notificationButton.setAttribute('aria-label', 'Bildirimleri aç');
+    const notificationBadge = node('span', 'notification-badge');
+    notificationBadge.hidden = true;
+    notificationBadge.setAttribute('aria-hidden', 'true');
+    notificationButton.append(notificationBadge);
     if (socialView === 'profile') {
       const accountActions = node('div', 'social-account-actions');
       const settings = button('⚙', () => document.getElementById('settingsButton').click(), 'cloud-icon');
@@ -488,8 +548,10 @@
       }, 'social-signout'));
       top.append(accountActions);
     }
+    top.append(notificationButton);
     header.append(top);
     socialContent.append(header, viewContent);
+    startNotificationRefresh();
     let profile;
     try { profile = await cloud.profile(); }
     catch (error) { showMessage(viewContent, `${errorText(error)} SQL kurulum dosyasını Supabase SQL Editor’da çalıştırın.` , true); return; }
@@ -523,9 +585,9 @@
     }
 
     const profileCard = node('details', 'cloud-card');
-    const profileSummary = node('summary', 'cloud-name', `Profilim · @${profile.username}`);
+    const profileSummary = node('summary', 'cloud-name', 'Profili düzenle');
     const profileForm = node('form', 'cloud-form');
-    profileCard.open = true;
+    profileCard.open = false;
     const photoWrap = node('div', 'profile-photo-wrap');
     const profilePhoto = avatar(profile);
     profileForm.append(node('p', 'cloud-info', 'Profil fotoğrafın ve profil bilgilerin sosyal alanda görünür.'));
@@ -554,7 +616,10 @@
     const updateCropPreview = () => {
       if (!avatarCrop) return;
       avatarCrop.zoom = Number(cropZoom.value);
-      cropPreview.style.transform = `translate(${avatarCrop.offsetX}px,${avatarCrop.offsetY}px) scale(${avatarCrop.zoom})`;
+      const coverScale = cropStage.clientWidth / Math.min(avatarCrop.image.naturalWidth, avatarCrop.image.naturalHeight);
+      cropPreview.style.width = `${avatarCrop.image.naturalWidth * coverScale}px`;
+      cropPreview.style.height = `${avatarCrop.image.naturalHeight * coverScale}px`;
+      cropPreview.style.transform = `translate(-50%,-50%) translate(${avatarCrop.offsetX}px,${avatarCrop.offsetY}px) scale(${avatarCrop.zoom})`;
     };
     cropZoom.oninput = updateCropPreview;
     let cropDrag = null;
@@ -701,7 +766,74 @@
     const feed = node('div');
     feed.append(node('p', 'cloud-info', 'Paylaşımlar yükleniyor…'));
     if (socialView === 'profile') {
-      viewContent.append(profileCard);
+      const overview = node('section', 'profile-overview');
+      const identity = node('div', '');
+      identity.append(node('b', 'cloud-name', nameOf(profile)),
+        node('div', 'cloud-small', `@${profile.username}`),
+        node('p', 'cloud-info', profile.bio || 'Profil açıklaması eklenmedi.'));
+      overview.append(avatar(profile), identity);
+      const stats = node('div', 'profile-stats');
+      const profileSections = node('div', 'profile-section-tabs');
+      const sectionContent = node('div');
+      const counts = {posts: '—', friends: '—', followers: '—', following: '—'};
+      const sectionNames = {posts: 'Gönderiler', friends: 'Arkadaşlar', followers: 'Takipçiler', following: 'Takip edilenler'};
+      const statButtons = {};
+      let selectedSection = 'posts';
+      const renderProfileSection = section => {
+        selectedSection = section;
+        Object.entries(statButtons).forEach(([key, control]) => control.classList.toggle('active', key === section));
+        Object.entries(sectionButtons).forEach(([key, control]) => control.classList.toggle('active', key === section));
+        sectionContent.replaceChildren();
+        if (section === 'posts') {
+          if (!profilePosts.length) sectionContent.append(node('p', 'cloud-info', 'Henüz paylaşım yok.'));
+          profilePosts.forEach(post => sectionContent.append(postCard(post, user)));
+        } else if (section === 'friends') {
+          const friends = profileFriendships.filter(item => item.status === 'accepted');
+          if (!friends.length) sectionContent.append(node('p', 'cloud-info', 'Henüz arkadaş yok.'));
+          friends.forEach(item => {
+            const person = item.requester_id === user.id ? item.recipient : item.requester;
+            const row = node('div', 'cloud-row cloud-comment');
+            row.append(avatar(person), node('span', 'cloud-grow', `${nameOf(person)} · @${person?.username || ''}`));
+            sectionContent.append(row);
+          });
+        } else {
+          const following = section === 'following';
+          const people = profileFollows.filter(item => (following ? item.follower_id === user.id : item.followed_id === user.id)
+            && item.status === 'accepted');
+          if (!people.length) sectionContent.append(node('p', 'cloud-info', following ? 'Henüz takip ettiğin kimse yok.' : 'Henüz takipçin yok.'));
+          people.forEach(person => {
+            const row = node('div', 'cloud-row cloud-comment');
+            row.append(node('span', 'cloud-grow', `${nameOf(person)} · @${person.username || ''}`));
+            sectionContent.append(row);
+          });
+        }
+      };
+      let profileFriendships = [];
+      let profileFollows = [];
+      let profilePosts = [];
+      const sectionButtons = {};
+      Object.keys(sectionNames).forEach(section => {
+        const stat = button('', () => renderProfileSection(section), 'profile-stat');
+        stat.append(node('strong', '', counts[section]), node('span', '', sectionNames[section]));
+        statButtons[section] = stat;
+        stats.append(stat);
+        const tab = button(sectionNames[section], () => renderProfileSection(section));
+        sectionButtons[section] = tab;
+        profileSections.append(tab);
+      });
+      viewContent.append(overview, stats, profileSections, profileCard, sectionContent);
+      try {
+        [profileFriendships, profileFollows, profilePosts] = await Promise.all([
+          cloud.friendships(), cloud.follows(), cloud.posts([user.id])
+        ]);
+        if (renderVersion !== socialRenderVersion) return;
+        counts.posts = profilePosts.length === 50 ? '50+' : String(profilePosts.length);
+        counts.friends = String(profileFriendships.filter(item => item.status === 'accepted').length);
+        counts.followers = String(profileFollows.filter(item => item.followed_id === user.id && item.status === 'accepted').length);
+        counts.following = String(profileFollows.filter(item => item.follower_id === user.id && item.status === 'accepted').length);
+        Object.entries(statButtons).forEach(([key, control]) => { control.querySelector('strong').textContent = counts[key]; });
+        renderProfileSection(selectedSection);
+      } catch (error) { showMessage(sectionContent, errorText(error), true); }
       return;
     }
     const feedTabs = node('div', 'social-feed-tabs');
@@ -732,6 +864,11 @@
     const section = node('section', 'cloud-card');
     section.append(node('b', '', messagesOnly ? 'Mesajlar' : 'Arkadaşlar'));
     parent.append(section);
+    if (messagesOnly) section.append(button('Kişi bul / yeni sohbet', () => {
+      socialView = 'friends';
+      document.querySelectorAll('[data-social-view]').forEach(button => button.classList.remove('active'));
+      renderSocial();
+    }));
     if (!messagesOnly) {
       const search = node('form', 'cloud-form');
       const input = node('input'); input.placeholder = 'Kullanıcı adı ara'; input.required = true; input.maxLength = 24;
@@ -744,21 +881,54 @@
         if (!/^[a-zA-Z0-9_]{2,24}$/.test(query)) { showMessage(search, 'En az 2 harf, rakam veya alt çizgi gir.', true); return; }
         submit.disabled = true;
         try {
-          const profiles = await cloud.searchProfiles(query);
+          const [profiles, currentFriends, messageRequests] = await Promise.all([
+            cloud.searchProfiles(query), cloud.friendships(), cloud.messageRequests()
+          ]);
           results.replaceChildren();
           profiles.filter(profile => profile.id !== user.id).forEach(profile => {
             const row = node('div', 'cloud-row cloud-comment');
-            row.append(avatar(profile), node('span', 'cloud-grow', `${nameOf(profile)} · @${profile.username}${profile.is_private ? ' 🔒' : ''}`),
-              button('Takip et', async () => {
+            const actions = node('div', 'cloud-actions');
+            const friendship = currentFriends.find(item => item.status === 'accepted' &&
+              (item.requester_id === profile.id || item.recipient_id === profile.id));
+            const acceptedMessage = messageRequests.some(item => item.status === 'accepted' &&
+              ((item.sender_id === user.id && item.recipient_id === profile.id)
+                || (item.sender_id === profile.id && item.recipient_id === user.id)));
+            const pendingMessage = messageRequests.some(item => item.status === 'pending' &&
+              ((item.sender_id === user.id && item.recipient_id === profile.id)
+                || (item.sender_id === profile.id && item.recipient_id === user.id)));
+            row.append(avatar(profile), node('span', 'cloud-grow', `${nameOf(profile)} · @${profile.username}${profile.is_private ? ' 🔒' : ''}`));
+            actions.append(button('Takip et', async () => {
                 try {
                   const status = await cloud.followUser(profile.id);
                   toast(status === 'pending' ? 'Takip isteği gönderildi' : 'Takip ediliyor');
                 } catch (error) { showMessage(row, errorText(error), true); }
-              }),
-              button('İstek gönder', async () => {
+              }), button('İstek gönder', async () => {
                 try { await cloud.requestFriend(profile.id); toast('Arkadaşlık isteği gönderildi'); }
                 catch (error) { showMessage(row, errorText(error), true); }
               }));
+            if (friendship || acceptedMessage) {
+              actions.append(button('Mesaj', () => renderConversation(section, user, profile.id, profile)));
+            } else if (pendingMessage) {
+              const sent = messageRequests.some(item => item.status === 'pending' &&
+                item.sender_id === user.id && item.recipient_id === profile.id);
+              const pending = button(sent ? 'İstek gönderildi' : 'İstek bekliyor');
+              pending.disabled = true;
+              actions.append(pending);
+            } else {
+              actions.append(button('Mesaj isteği', async () => {
+                const body = window.prompt(`${nameOf(profile)} kişisine göndermek istediğin ilk mesaj`);
+                if (body === null) return;
+                if (!body.trim() || body.trim().length > 2000) {
+                  showMessage(row, 'Mesaj 1–2000 karakter arasında olmalı.', true);
+                  return;
+                }
+                try {
+                  await cloud.requestMessage(profile.id, body.trim());
+                  toast('Mesaj isteği gönderildi');
+                } catch (error) { showMessage(row, errorText(error), true); }
+              }));
+            }
+            row.append(actions);
             results.append(row);
           });
           if (!results.childNodes.length) results.append(node('p', 'cloud-info', 'Kullanıcı bulunamadı.'));
@@ -797,6 +967,7 @@
       section.append(follows);
     }
     const list = node('div');
+    const requestPanel = node('div');
     let messageSearch = null;
     let searchVersion = 0;
     if (messagesOnly) {
@@ -810,11 +981,57 @@
       section.append(node('p', 'cloud-info', cloud.hasHiddenChatCode()
         ? 'Gizli sohbetleri açmak için belirlediğin kodu yaz.'
         : 'Sohbet gizlemek için Ayarlar’da gizli sohbet kodu oluştur.'));
+      section.append(requestPanel);
     }
     section.append(list);
     try {
-      const [friendships, presence] = await Promise.all([cloud.friendships(), cloud.presence()]);
-      const visible = messagesOnly ? friendships.filter(item => item.status === 'accepted') : friendships;
+      const [friendships, presence, messageRequests] = await Promise.all([
+        cloud.friendships(), cloud.presence(), cloud.messageRequests()
+      ]);
+      const acceptedFriends = friendships.filter(item => item.status === 'accepted');
+      const acceptedRequestContacts = messageRequests.filter(item => item.status === 'accepted').map(item => ({
+        id: item.id,
+        requester_id: item.sender_id,
+        recipient_id: item.recipient_id,
+        requester: item.sender,
+        recipient: item.recipient,
+        status: 'accepted'
+      }));
+      const friendIds = new Set(acceptedFriends.map(item =>
+        [item.requester_id, item.recipient_id].sort().join(':')));
+      const messageContacts = acceptedRequestContacts.filter(item =>
+        !friendIds.has([item.requester_id, item.recipient_id].sort().join(':')));
+      const visible = messagesOnly ? [...acceptedFriends, ...messageContacts] : friendships;
+      const pendingRequests = messageRequests.filter(item => item.status === 'pending' && item.recipient_id === user.id);
+      if (messagesOnly && pendingRequests.length) {
+        requestPanel.append(node('b', 'cloud-info', `Mesaj istekleri · ${pendingRequests.length}`));
+        pendingRequests.forEach(item => {
+          const row = node('div', 'cloud-comment');
+          const heading = node('div', 'cloud-row');
+          heading.append(avatar(item.sender), node('span', 'cloud-grow', nameOf(item.sender)));
+          row.append(heading, node('p', 'cloud-info', item.body));
+          const actions = node('div', 'cloud-actions');
+          actions.append(button('Kabul et', async () => {
+              try {
+                await cloud.respondMessageRequest(item.id, true);
+                const notices = await cloud.notifications();
+                await Promise.all(notices.filter(value => value.kind === 'message_request' && value.actor_id === item.sender_id)
+                  .map(value => cloud.deleteNotification(value.id)));
+                await openAcceptedMessage(user, item.sender_id, item.sender);
+              } catch (error) { showMessage(row, errorText(error), true); }
+            }), button('Sil', async () => {
+              try {
+                await cloud.respondMessageRequest(item.id, false);
+                const notices = await cloud.notifications();
+                await Promise.all(notices.filter(value => value.kind === 'message_request' && value.actor_id === item.sender_id)
+                  .map(value => cloud.deleteNotification(value.id)));
+                await renderSocial();
+              } catch (error) { showMessage(row, errorText(error), true); }
+            }));
+          row.append(actions);
+          requestPanel.append(row);
+        });
+      }
       const renderFriend = (item, isHidden = false) => {
         const incoming = item.recipient_id === user.id;
         const profile = incoming ? item.requester : item.recipient;
@@ -881,7 +1098,7 @@
         }
         if (!list.childNodes.length) {
           const note = query ? 'Bu aramayla eşleşen sohbet yok.'
-            : !visible.length ? 'Mesajlaşmak için önce arkadaş ekle.'
+            : !visible.length ? (pendingRequests.length ? 'Mesaj isteğini yanıtlayabilir veya arkadaş ekleyebilirsin.' : 'Mesajlaşmak için önce arkadaş ekle.')
               : !hiddenChatsUnlocked && hiddenIds.size ? 'Gizli sohbetleri görmek için kodu gir.'
                 : 'Henüz sohbet yok.';
           list.append(node('p', 'cloud-info', note));
@@ -980,23 +1197,95 @@
     section.append(node('b', '', 'Bildirimler'));
     parent.append(section);
     try {
-      const values = await cloud.notifications();
+      const user = sessionUser();
+      const [values, friendships, follows, requests] = await Promise.all([
+        cloud.notifications(), cloud.friendships(), cloud.follows(), cloud.messageRequests()
+      ]);
       const visible = values.filter(item => item.kind !== 'message' ||
         (!cloud.isChatMuted(item.actor_id) && !cloud.isChatHidden(item.actor_id)));
       if (!visible.length) section.append(node('p', 'cloud-info', 'Henüz bildirim yok.'));
-      visible.forEach(item => {
+      const requestItems = visible.filter(item => ['friend_request', 'follow_request', 'message_request'].includes(item.kind));
+      const activityItems = visible.filter(item => !requestItems.includes(item));
+      if (requestItems.length) section.append(node('b', 'cloud-info', 'İstekler'));
+      const renderItem = item => {
         const row = node('div', 'cloud-row cloud-comment');
         const label = item.kind === 'post' ? 'yeni bir gönderi paylaştı' :
           item.kind === 'message' ? 'sana mesaj gönderdi' :
+          item.kind === 'mention' ? 'bir paylaşımında senden bahsetti' :
+          item.kind === 'message_request' ? 'sana mesaj isteği gönderdi' :
           item.kind === 'follow_request' ? 'takip isteği gönderdi' : 'arkadaşlık isteği gönderdi';
         const text = node('span', 'cloud-grow', `${nameOf(item.profiles)} ${label}`);
-        row.append(text, button('Sil', async () => {
-          try { await cloud.deleteNotification(item.id); row.remove(); }
+        row.append(avatar(item.profiles), text);
+        const request = item.kind === 'message_request'
+          ? requests.find(value => value.status === 'pending' && value.sender_id === item.actor_id && value.recipient_id === user.id)
+          : null;
+        const followRequest = item.kind === 'follow_request'
+          ? follows.find(value => value.status === 'pending' && value.follower_id === item.actor_id && value.followed_id === user.id)
+          : null;
+        const friendRequest = item.kind === 'friend_request'
+          ? friendships.find(value => value.status === 'pending' && value.requester_id === item.actor_id && value.recipient_id === user.id)
+          : null;
+        if (request) row.append(node('p', 'cloud-info', request.body));
+        if (followRequest) {
+          row.append(button('Onayla', async () => {
+            try {
+              await cloud.approveFollow(item.actor_id);
+              await cloud.deleteNotification(item.id);
+              await renderSocial();
+              toast('Takip isteği onaylandı');
+            } catch (error) { showMessage(row, errorText(error), true); }
+          }));
+        } else if (friendRequest) {
+          row.append(button('Kabul et', async () => {
+            try {
+              await cloud.acceptFriend(friendRequest.id);
+              await cloud.deleteNotification(item.id);
+              await renderSocial();
+              toast('Arkadaşlık isteği kabul edildi');
+            } catch (error) { showMessage(row, errorText(error), true); }
+          }));
+        } else if (request) {
+          row.append(button('Kabul et', async () => {
+            try {
+              await cloud.respondMessageRequest(request.id, true);
+              await cloud.deleteNotification(item.id);
+              await openAcceptedMessage(user, request.sender_id, request.sender);
+              toast('Mesaj isteği kabul edildi');
+            } catch (error) { showMessage(row, errorText(error), true); }
+          }), button('Sil', async () => {
+            try {
+              await cloud.respondMessageRequest(request.id, false);
+              await cloud.deleteNotification(item.id);
+              await renderSocial();
+            } catch (error) { showMessage(row, errorText(error), true); }
+          }));
+        }
+        row.append(button('Sil', async () => {
+          try {
+            if (request) await cloud.respondMessageRequest(request.id, false);
+            else if (followRequest) await cloud.removeFollow(followRequest.follower_id, followRequest.followed_id);
+            else if (friendRequest) await cloud.removeFriend(friendRequest.id);
+            await cloud.deleteNotification(item.id);
+            row.remove();
+            refreshNotificationBadge();
+          }
           catch (error) { showMessage(row, errorText(error), true); }
         }));
         section.append(row);
-      });
+      };
+      requestItems.forEach(renderItem);
+      if (activityItems.length) section.append(node('b', 'cloud-info', 'Diğer bildirimler'));
+      activityItems.forEach(renderItem);
     } catch (error) { showMessage(section, errorText(error), true); }
+  }
+
+  async function openAcceptedMessage(user, otherId, profile) {
+    socialView = 'messages';
+    document.querySelectorAll('[data-social-view]').forEach(button =>
+      button.classList.toggle('active', button.dataset.socialView === 'messages'));
+    await renderSocial();
+    const body = socialContent.querySelector('.social-body');
+    if (body) await renderConversation(body, user, otherId, profile);
   }
 
   async function renderConversation(parent, user, otherId, profile) {
@@ -1081,21 +1370,33 @@
     async function load() {
       refresh.disabled = true;
       try {
-        const rows = await cloud.messages(otherId);
+        const [rows, requests] = await Promise.all([cloud.messages(otherId), cloud.messageRequests()]);
+        const requestMessage = requests.find(item => item.status === 'accepted' &&
+          ((item.sender_id === user.id && item.recipient_id === otherId)
+            || (item.sender_id === otherId && item.recipient_id === user.id)));
+        const conversationRows = rows.slice();
+        if (requestMessage) conversationRows.push({
+          id: requestMessage.id,
+          sender_id: requestMessage.sender_id,
+          body: requestMessage.body,
+          created_at: requestMessage.created_at,
+          is_request: true
+        });
+        conversationRows.sort((left, right) => new Date(left.created_at) - new Date(right.created_at));
         messages.replaceChildren();
-        rows.reverse().forEach(message => {
+        conversationRows.forEach(message => {
           const row = node('div', 'cloud-comment');
-          row.append(node('b', '', message.sender_id === user.id ? 'Sen' : nameOf(profile)),
+          row.append(node('b', '', message.is_request ? 'İlk mesaj isteği' : message.sender_id === user.id ? 'Sen' : nameOf(profile)),
             node('div', 'cloud-small', new Date(message.created_at).toLocaleString('tr-TR')),
             node('p', '', message.body));
-          if (message.sender_id === user.id) row.append(button('Sil', async () => {
+          if (message.sender_id === user.id && !message.is_request) row.append(button('Sil', async () => {
             if (!confirm('Mesaj herkes için silinsin mi?')) return;
             try { await cloud.deleteMessage(message.id); await load(); }
             catch (error) { showMessage(row, errorText(error), true); }
           }, 'smallbtn danger'));
           messages.append(row);
         });
-        if (!rows.length) messages.append(node('p', 'cloud-info', 'Henüz mesaj yok.'));
+        if (!conversationRows.length) messages.append(node('p', 'cloud-info', 'Henüz mesaj yok.'));
       } catch (error) { showMessage(messages, errorText(error), true); }
       finally { refresh.disabled = false; }
     }

@@ -46,6 +46,16 @@ async function main() {
   await assert.rejects(cloud.imageUrl('https://example.test/storage/v1/object/public/community-media/../photo.jpg'), /geçersiz/);
   assert.equal(await cloud.followUser('other-id'), 'pending');
   assert.deepEqual(JSON.parse(requests.at(-1).body), {p_target: 'other-id'});
+  await cloud.requestMessage('other-id', 'Merhaba');
+  assert.equal(requests.at(-1).path, '/rest/v1/rpc/request_social_message');
+  assert.deepEqual(JSON.parse(requests.at(-1).body), {p_recipient: 'other-id', p_body: 'Merhaba'});
+  await cloud.respondMessageRequest('request-id', true);
+  assert.equal(requests.at(-1).path, '/rest/v1/rpc/respond_social_message');
+  assert.deepEqual(JSON.parse(requests.at(-1).body), {p_id: 'request-id', p_accept: true});
+  await cloud.messageRequests();
+  assert.match(requests.at(-1).path, /social_message_requests\?select=.*sender_id.*recipient_id/);
+  await cloud.notificationCount();
+  assert.equal(requests.at(-1).path, '/rest/v1/rpc/social_notification_count');
   assert.equal(cloud.hasHiddenChatCode(), false);
   assert.throws(() => cloud.hideChat('other-id'), /Ayarlar/);
   await assert.rejects(cloud.setHiddenChatCode('ab'), /3 karakter/);

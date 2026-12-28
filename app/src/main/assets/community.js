@@ -693,6 +693,22 @@
     } catch (error) { showMessage(section, errorText(error), true); }
   }
 
+  window.fitRehberHandleAuthLink = async function (callbackUrl) {
+    document.querySelectorAll('.tabs button,.view').forEach(element => element.classList.remove('active'));
+    const socialTab = document.querySelector('[data-view="social"]');
+    socialTab.classList.add('active');
+    document.getElementById('social').classList.add('active');
+    try {
+      await cloud.handleAuthCallback(callbackUrl);
+      await renderSocial();
+      await renderCoach();
+      toast('E-posta doğrulandı, hesabına giriş yapıldı');
+    } catch (error) {
+      socialContent.replaceChildren();
+      showMessage(socialContent, errorText(error), true);
+    }
+  };
+
   document.querySelector('[data-view="social"]').addEventListener('click', renderSocial);
   document.getElementById('coachTab').addEventListener('click', renderCoach);
   window.fitRehberRefreshSharedData = async function () {

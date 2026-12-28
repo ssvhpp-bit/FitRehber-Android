@@ -9,8 +9,9 @@ Program and day controls are under Programım; backups and reset are in Ayarlar.
 The Android client uses the Supabase Project URL and publishable key configured in `MainActivity.java`. The publishable key is intended for client apps; never put a `service_role` or secret key in the app. Before using online features:
 
 1. Run `supabase/migrations/202612280001_fitrehber_cloud.sql` and then `supabase/migrations/202612280002_profile_names_nearby.sql` in the project's Supabase SQL Editor. If the first migration was already applied, run only the second.
-2. Enable email/password sign-in in Supabase Auth. Email confirmation follows the project's Auth settings.
-3. Coach accounts must be granted by the project owner in SQL Editor after the user creates an account, for example: `update public.profiles set is_coach = true where id = (select id from auth.users where email = 'coach@example.com');`
+2. In Supabase Authentication > URL Configuration, add `fitrehber://auth/callback` to the allowed Redirect URLs. The Android app requests this redirect after signup and handles the confirmation callback.
+3. Enable email/password sign-in in Supabase Auth. Email confirmation follows the project's Auth settings.
+4. Coach accounts must be granted by the project owner in SQL Editor after the user creates an account, for example: `update public.profiles set is_coach = true where id = (select id from auth.users where email = 'coach@example.com');`
 
 Social posts and uploaded images are public community content. Users must explicitly opt in before body measurements or workout history are shared with a connected coach. Nearby sharing is off by default and requires approximate location permission; coordinates are rounded before upload, never returned to other users, and only a distance is shown. Location refreshes while the app is open; entries older than one hour are hidden, and turning sharing off deletes the saved location. Row-level security policies restrict profile edits, posts, comments, coach links, program proposals, and shared progress; reports are submitted for review by the project owner. Do not share sensitive personal information in public posts.
 

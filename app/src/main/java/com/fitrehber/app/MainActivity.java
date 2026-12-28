@@ -36,6 +36,7 @@ import android.util.Base64;
 public final class MainActivity extends Activity {
     private WebView webView;
     private WebView externalWebView;
+    private Uri pendingAuthLink;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingBackup;
     private int pendingLocationCallbackId;
@@ -54,6 +55,11 @@ public final class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         webView = new WebView(this);
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                dispatchPendingAuthLink();
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
                 Uri url = request.getUrl();
@@ -100,6 +106,34 @@ public final class MainActivity extends Activity {
         webView.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
+        captureAuthLink(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        captureAuthLink(intent);
+    }
+
+    private void captureAuthLink(Intent intent) {
+        Uri data = intent == null ? null : intent.getData();
+        if (data == null || !"fitrehber".equals(data.getScheme()) ||
+                !"auth".equals(data.getHost()) || !"/callback".equals(data.getPath())) return;
+        pendingAuthLink = data;
+        dispatchPendingAuthLink();
+    }
+
+    private void dispatchPendingAuthLink() {
+        if (pendingAuthLink == null || webView == null) return;
+        Uri link = pendingAuthLink;
+        pendingAuthLink = null;
+        setIntent(new Intent(this, MainActivity.class));
+        webView.evaluateJavascript(
+                "window.fitRehberHandleAuthLink && window.fitRehberHandleAuthLink(" +
+                        JSONObject.quote(link.toString()) + ")",
+                null
+        );
     }
 
     private void openExternal(Uri uri) {

@@ -136,11 +136,40 @@
       return config.url || '';
     },
     signUp(email, password, firstName, lastName) {
-      return request('/auth/v1/signup', {
+      return request('/auth/v1/signup?redirect_to=fitrehber%3A%2F%2Fauth%2Fcallback', {
         method: 'POST',
         body: JSON.stringify({email, password, data: {first_name: firstName, last_name: lastName}}),
         public: true
       });
+    },
+    async handleAuthCallback(callbackUrl) {
+      const callback = new URL(callbackUrl);
+      if (callback.protocol !== 'fitrehber:' || callback.hostname !== 'auth' || callback.pathname !== '/callback') {
+        throw new Error('Doğrulama bağlantısı uygulamayla eşleşmiyor');
+      }
+      const params = new URLSearchParams(callback.hash.slice(1));
+      const query = new URLSearchParams(callback.search);
+      const error = params.get('error_description') || query.get('error_description') ||
+        params.get('error') || query.get('error');
+      if (error) throw new Error(error.replace(/\+/g, ' '));
+
+      const accessToken = params.get('access_token');
+      const refreshToken = params.get('refresh_token');
+      if (!accessToken || !refreshToken) {
+        throw new Error('Doğrulama bağlantısı geçersiz veya süresi dolmuş. Yeni e-posta isteyin.');
+      }
+      const user = await rawRequest('/auth/v1/user', {method: 'GET', accessToken});
+      const expiresIn = Number(params.get('expires_in')) || 3600;
+      const value = {
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        token_type: params.get('token_type') || 'bearer',
+        expires_in: expiresIn,
+        expires_at: Math.floor(Date.now() / 1000) + expiresIn,
+        user
+      };
+      saveSession(value);
+      return value;
     },
     async signIn(email, password) {
       const value = await request('/auth/v1/token?grant_type=password', {

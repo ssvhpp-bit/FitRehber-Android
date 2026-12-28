@@ -49,7 +49,7 @@
   #social .notification-badge[hidden]{display:none}
   #social .social-account-actions{display:flex;flex-direction:column;align-items:center;gap:0;flex:none}
   #social .social-account-actions .cloud-icon{padding:1px 8px}
-  #social .social-account-actions .social-signout{padding:2px 6px;background:transparent;color:#777;font-size:10px}
+  #social .social-account-actions .social-signout{width:34px;height:30px;padding:1px;background:transparent;color:#666;font-size:20px}
   #social .social-body{padding:10px 15px 20px;max-width:560px;margin:0 auto}
   #social .cloud-card{background:#fff;border:1px solid #f0f0f0;border-radius:13px;padding:13px;margin:9px 0;color:#171717}
   #social .cloud-small,#social .cloud-info{color:#777}
@@ -76,6 +76,7 @@
   #social .profile-summary{display:flex;align-items:center;gap:18px;padding:10px 4px 16px}
   #social .profile-overview{display:flex;align-items:center;gap:18px;padding:18px 4px 12px}
   #social .profile-overview .cloud-avatar{width:82px;height:82px;flex:0 0 82px}
+  #social .profile-overview .cloud-info{font-size:13px;color:#444}
   #social .profile-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 0 14px}
   #social .profile-stat{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;background:transparent;color:#171717}
   #social .profile-stat strong{font-size:15px}
@@ -83,6 +84,9 @@
   #social .profile-section-tabs{display:flex;gap:6px;overflow:auto;border-top:1px solid #eee;border-bottom:1px solid #eee}
   #social .profile-section-tabs button{flex:1;min-width:max-content;padding:10px 8px;background:transparent;color:#777;font-size:11px}
   #social .profile-section-tabs button.active{border-bottom:2px solid #171717;color:#171717;font-weight:700}
+  #social .social-message-form{position:sticky;bottom:0;z-index:4;display:flex;align-items:flex-end;gap:8px;padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));background:#fffffff5;border-top:1px solid #eee}
+  #social .social-message-form textarea{flex:1;min-width:0;width:auto;min-height:48px;max-height:120px;margin:0}
+  #social .social-message-form button[type=submit]{flex:none;min-height:44px}
   #social .profile-photo-wrap{width:92px;height:92px;position:relative;flex:0 0 92px}
   #social .profile-photo-wrap .cloud-avatar{width:92px;height:92px}
   #social .profile-photo-pencil{position:absolute;right:0;bottom:0;width:31px;height:31px;border:2px solid #fff;border-radius:50%;background:#191919;color:#fff}
@@ -105,7 +109,25 @@
   #social .social-photo-viewer button{position:absolute;top:24px;right:20px;width:42px;height:42px;border-radius:50%;background:#ffffffdd;color:#111;font-size:24px}
   `;
   document.head.append(style);
-
+  let keyboardWasVisible = false;
+  const syncKeyboardLayout = () => {
+    const active = document.activeElement;
+    const inputFocused = active?.matches('input,textarea,select');
+    const viewportHeight = window.visualViewport?.height || window.innerHeight;
+    const keyboardVisible = Boolean(inputFocused && window.screen.height - viewportHeight > 120);
+    document.documentElement.classList.toggle('keyboard-open', keyboardVisible);
+    if (keyboardVisible && !keyboardWasVisible) {
+      requestAnimationFrame(() => {
+        const submit = active?.closest('form')?.querySelector('button[type="submit"]');
+        (submit || active)?.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+      });
+    }
+    keyboardWasVisible = keyboardVisible;
+  };
+  window.addEventListener('resize', syncKeyboardLayout);
+  window.visualViewport?.addEventListener('resize', syncKeyboardLayout);
+  document.addEventListener('focusin', () => setTimeout(syncKeyboardLayout, 250));
+  document.addEventListener('focusout', () => setTimeout(syncKeyboardLayout, 100));
   function node(tag, className, text) {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -515,7 +537,6 @@
     const titles = {feed: 'FitCrew', nearby: 'Yakındakiler', friends: 'Arkadaşlar', messages: 'Mesajlar', notifications: 'Bildirimler', profile: 'Profilim'};
     const title = node('b', socialView === 'feed' ? 'social-brand cloud-grow' : 'social-page-title cloud-grow', titles[socialView] || 'FitCrew');
     const viewContent = node('main', 'social-body');
-    top.append(title);
     const notificationButton = button('🔔', () => {
       socialView = 'notifications';
       renderSocial();
@@ -526,11 +547,13 @@
     notificationBadge.hidden = true;
     notificationBadge.setAttribute('aria-hidden', 'true');
     notificationButton.append(notificationBadge);
+    if (socialView === 'feed') top.append(notificationButton, title);
+    else top.append(title);
     if (socialView === 'profile') {
       const accountActions = node('div', 'social-account-actions');
       const settings = button('⚙', () => document.getElementById('settingsButton').click(), 'cloud-icon');
       settings.setAttribute('aria-label', 'Uygulama ayarlarını aç');
-      accountActions.append(settings, button('Çıkış', async () => {
+      const signOut = button('⇥', async () => {
         let presenceError = '';
         try {
           stopNearbyRefresh();
@@ -545,10 +568,12 @@
           if (presenceError) showMessage(socialContent, `Çevrimiçi durumu temizlenemedi: ${presenceError}`, true);
         }
         catch (error) { showMessage(header, errorText(error), true); }
-      }, 'social-signout'));
+      }, 'cloud-icon social-signout');
+      signOut.setAttribute('aria-label', 'Çıkış yap');
+      accountActions.append(settings, signOut);
       top.append(accountActions);
     }
-    top.append(notificationButton);
+    if (socialView !== 'feed') top.append(notificationButton);
     header.append(top);
     socialContent.append(header, viewContent);
     startNotificationRefresh();
@@ -1355,8 +1380,9 @@
     header.append(options);
     const messages = node('div');
     const refresh = button('Mesajları yenile', load);
-    const form = node('form', 'cloud-form');
+    const form = node('form', 'cloud-form social-message-form');
     const input = node('textarea'); input.placeholder = 'Mesaj yaz'; input.maxLength = 2000; input.required = true;
+    input.setAttribute('enterkeyhint', 'send');
     const send = node('button', 'smallbtn', 'Gönder'); send.type = 'submit';
     form.append(input, send);
     form.onsubmit = async event => {

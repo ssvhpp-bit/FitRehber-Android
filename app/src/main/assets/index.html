@@ -61,6 +61,14 @@ html.keyboard-open #social.view{padding-bottom:calc(10px + env(safe-area-inset-b
 #social .social-sports-return{flex:none;width:46px;height:46px;padding:7px;font-size:28px;line-height:1}
 #social .social-page-title{margin:0 auto}
 :root[data-theme="light"] #social.view{background:#fff;color:#161616}
+.exercise-sprite{flex:none;background-repeat:no-repeat;animation:exercise-sprite-cycle 1.8s steps(6,end) infinite}
+.modal-exercise-visual .exercise-sprite{height:240px;width:min(100%,calc(240px * var(--cell-ratio,1)));border-radius:8px}
+.exercise-illustration .exercise-sprite{height:48px;width:calc(48px * var(--cell-ratio,1));border-radius:7px}
+.pose-animation{position:relative}
+.pose-animation img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain;animation:exercise-pose-cycle 1.8s ease-in-out infinite}
+.pose-animation img:nth-child(2){animation-delay:-.9s}
+@keyframes exercise-sprite-cycle{from{background-position-x:0}to{background-position-x:100%}}
+@keyframes exercise-pose-cycle{0%,40%{opacity:1}50%,90%{opacity:0}100%{opacity:1}}
 </style>
 </head>
 <body><div class="shell">
@@ -135,7 +143,113 @@ else if(ex.category==='Karın')pose='<path d="M22 68h76" stroke="#64748b" stroke
 else if(ex.category==='Omuz')pose='<circle cx="57" cy="17" r="6" fill="#cbd5e1"/><path d="M57 24v29m0-20L34 44m23-11 23 11m-23 9-14 23m14-23 14 23" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 34L34 44m23-10 23 10" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/><path d="M28 42h-5m5 0h5m48 0h5m-5 0h5" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>';
 else pose='<circle cx="57" cy="17" r="6" fill="#cbd5e1"/><path d="M57 24v29m0-20L38 42l8 13m11-22 18 9-8 13m-10-2-14 23m14-23 14 23" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 42l8 13m29-22-8 13" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/><path d="M40 54v-5m4 5v-5m18-16h-5m5 4h-5" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>';
 return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 86" role="presentation"><rect width="120" height="86" rx="8" fill="#0b1220"/><path d="M10 77h100" stroke="#334155" stroke-width="2"/>'+pose+'<circle cx="105" cy="15" r="5" fill="'+accent+'"/></svg>'}
-function fillExerciseVisual(container,ex){let sources=exerciseImageMap[ex.id]||[];container.replaceChildren();container.classList.toggle('single',sources.length===1);if(!sources.length){container.innerHTML=exerciseIllustration(ex);return false}sources.forEach((src,index)=>{let img=document.createElement('img');img.src=src;img.alt=ex.name+(sources.length>1?(index===0?' başlangıç pozisyonu':'bitiş pozisyonu'):' hareket animasyonu');img.loading='lazy';img.decoding='async';container.append(img)});return true}
+const generatedExerciseSprites={
+'dumbbell-bench-press':['sheet-01.jpg',0,4,1],'decline-dumbbell-press':['sheet-01.jpg',1,4,1],'machine-chest-fly':['sheet-01.jpg',2,4,1],'incline-push-up':['sheet-01.jpg',3,4,1],
+'decline-push-up':['sheet-02.jpg',0,3,.75],'close-grip-push-up':['sheet-02.jpg',1,3,.75],'low-to-high-cable-fly':['sheet-02.jpg',2,3,.75],
+'close-grip-lat-pulldown':['sheet-03.jpg',0,4,1],'underhand-lat-pulldown':['sheet-03.jpg',1,4,1],'one-arm-cable-row':['sheet-03.jpg',2,4,1],'machine-row':['sheet-03.jpg',3,4,1],
+'inverted-row':['sheet-04.jpg',0,4,1],'rack-pull':['sheet-04.jpg',1,4,1],'seated-dumbbell-shoulder-press':['sheet-04.jpg',2,4,1],'bent-over-rear-delt-raise':['sheet-04.jpg',3,4,1],
+'cable-rear-delt-fly':['sheet-05.jpg',0,4,1],'landmine-press':['sheet-05.jpg',1,4,1],'y-raise':['sheet-05.jpg',2,4,1],'cable-front-raise':['sheet-05.jpg',3,4,1],
+'barbell-curl':['sheet-06.jpg',0,4,1],'reverse-curl':['sheet-06.jpg',1,4,1],'zottman-curl':['sheet-06.jpg',2,4,1],'bayesian-cable-curl':['sheet-06.jpg',3,4,1],
+'cross-body-hammer-curl':['sheet-07.jpg',0,4,1],'diamond-push-up':['sheet-07.jpg',1,4,1],'overhead-cable-triceps-extension':['sheet-07.jpg',2,4,1],'cable-triceps-kickback':['sheet-07.jpg',3,4,1],
+'bench-triceps-extension':['sheet-08.jpg',0,4,1],'wrist-roller':['sheet-08.jpg',1,4,1],'behind-the-back-wrist-curl':['sheet-08.jpg',2,4,1],'wrist-extension':['sheet-08.jpg',3,4,1],
+'front-squat':['sheet-09.jpg',0,4,1],'walking-lunge':['sheet-09.jpg',1,4,1],'reverse-lunge':['sheet-09.jpg',2,4,1],'step-up':['sheet-09.jpg',3,4,1],
+'sumo-deadlift':['sheet-10.jpg',0,4,1],'single-leg-romanian-deadlift':['sheet-10.jpg',1,4,1],'nordic-hamstring-curl':['sheet-10.jpg',2,4,1],'single-leg-calf-raise':['sheet-10.jpg',3,4,1],
+'hip-thrust':['sheet-11.jpg',0,4,1],'glute-bridge':['sheet-11.jpg',1,4,1],'cable-glute-kickback':['sheet-11.jpg',2,4,1],'sumo-squat':['sheet-11.jpg',3,4,1],
+'clamshell':['clamshell.jpg',0,1,.5],'reverse-crunch':['sheet-12.jpg',1,4,1],'toe-touches':['sheet-12.jpg',2,4,1],'pallof-press':['sheet-12.jpg',3,4,1],
+'v-up':['sheet-13.jpg',0,2,.5],'cable-wood-chop':['sheet-13.jpg',1,2,.5],
+'goblet-squat':['goblet-squat.jpg',0,1,.391],'bird-dog':['bird-dog.jpg',0,1,.5]
+};
+function animatedExerciseIllustration(ex){
+const key=ex.name.toLocaleLowerCase('tr-TR');
+const color={'Göğüs':'#e69b58','Sırt':'#64a893','Omuz':'#d0ac57','Biceps':'#d88b55','Triceps':'#9886c0','Ön Kol':'#cf8290','Bacak':'#679dbb','Kalça':'#a48abe','Karın':'#58a99c'}[ex.category]||'#7188b5';
+const person='<circle cx="77" cy="20" r="7" fill="#4a5362"/><path d="M77 29v23m0-16-13 8m13-8 12 7m-12 9-12 22m12-22 13 22" fill="none" stroke="#4a5362" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
+let movement;
+if(/curl|wrist|zottman|pinch|roller/.test(key)){
+  movement='<path d="M77 35l12 9" fill="none" stroke="#4a5362" stroke-width="6" stroke-linecap="round"/><g transform-origin="89px 44px"><path d="M89 44l19 13" fill="none" stroke="'+color+'" stroke-width="6" stroke-linecap="round"/><path d="M105 54v12m-5-9h10" stroke="#78694c" stroke-width="3" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" values="8 89 44;-72 89 44;8 89 44" dur="1.7s" repeatCount="indefinite"/></g>';
+}else if(/lateral raise|rear delt|front raise|y-raise|upright row|face pull|fly/.test(key)){
+  movement='<g><g transform-origin="64px 42px"><path d="M64 42L35 62" fill="none" stroke="'+color+'" stroke-width="6" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" values="0 64 42;-48 64 42;0 64 42" dur="2.1s" repeatCount="indefinite"/></g><g transform-origin="89px 42px"><path d="M89 42l23 20" fill="none" stroke="'+color+'" stroke-width="6" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" values="0 89 42;48 89 42;0 89 42" dur="2.1s" repeatCount="indefinite"/></g></g>';
+}else if(/squat|lunge|step-up|leg press|calf|hip thrust|bridge|deadlift|good morning|nordic/.test(key)||ex.category==='Bacak'||ex.category==='Kalça'){
+  movement='<g><path d="M64 45l-13 17 10 8m28-25 13 15-10 9" fill="none" stroke="'+color+'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><animateTransform attributeName="transform" type="translate" values="0 0;0 9;0 0" dur="2s" repeatCount="indefinite"/></g>';
+}else if(/push|press|dip|chest/.test(key)){
+  movement='<g transform-origin="64px 42px"><path d="M64 42L44 28" fill="none" stroke="'+color+'" stroke-width="6" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" values="0 64 42;-32 64 42;0 64 42" dur="1.8s" repeatCount="indefinite"/></g><g transform-origin="89px 42px"><path d="M89 42l19-14" fill="none" stroke="'+color+'" stroke-width="6" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" values="0 89 42;32 89 42;0 89 42" dur="1.8s" repeatCount="indefinite"/></g>';
+}else if(/plank|crunch|twist|bug|climber|v-up|bird dog|pallof|toe touch/.test(key)||ex.category==='Karın'){
+  movement='<g transform-origin="76px 54px"><path d="M64 42l-19 9-15 1m43-9 19 9 14 1" fill="none" stroke="'+color+'" stroke-width="6" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" values="-4 76 54;4 76 54;-4 76 54" dur="1.9s" repeatCount="indefinite"/></g>';
+}else{
+  movement='<g transform-origin="89px 44px"><path d="M89 44l19 13" fill="none" stroke="'+color+'" stroke-width="6" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" values="0 89 44;-35 89 44;0 89 44" dur="2s" repeatCount="indefinite"/></g>';
+}
+return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 100" role="presentation"><rect width="150" height="100" rx="10" fill="#f7f5ef"/><path d="M18 84h114" stroke="#ddd8ce" stroke-width="2" stroke-linecap="round"/>'+person+movement+'<circle cx="128" cy="17" r="5" fill="'+color+'"/></svg>';
+}
+function fillExerciseVisual(container,ex){let sources=exerciseImageMap[ex.id]||[],spriteInfo=generatedExerciseSprites[ex.id];container.replaceChildren();container.classList.remove('pose-animation');container.classList.toggle('single',sources.length===1||!!spriteInfo);if(spriteInfo){let sprite=document.createElement('div');sprite.className='exercise-sprite';sprite.style.backgroundImage='url("exercise-images/animations/'+spriteInfo[0]+'")';sprite.style.backgroundSize='600% '+(spriteInfo[2]*100)+'%';sprite.style.backgroundPosition='0 '+(spriteInfo[2]===1?0:spriteInfo[1]*100/(spriteInfo[2]-1))+'%';sprite.style.setProperty('--cell-ratio',spriteInfo[3]);sprite.setAttribute('role','img');sprite.setAttribute('aria-label',ex.name+' hareket animasyonu');container.append(sprite);return false}if(!sources.length){container.innerHTML=exerciseIllustration(ex);return false}let animatedPair=sources.length===2&&!sources.some(src=>/\\.gif(?:$|\\?)/i.test(src));if(animatedPair)container.classList.add('pose-animation');let visibleSources=sources.some(src=>/\\.gif(?:$|\\?)/i.test(src))?[sources[0]]:sources;visibleSources.forEach((src,index)=>{let img=document.createElement('img');img.src=src;img.alt=ex.name+(animatedPair?(index===0?' başlangıç pozisyonu':'bitiş pozisyonu'):' hareket animasyonu');img.loading='lazy';img.decoding='async';if(animatedPair&&index===1)img.setAttribute('aria-hidden','true');container.append(img)});return true}
+function fillExerciseVisual(container,ex){
+  const sources=exerciseImageMap[ex.id]||[],spriteInfo=generatedExerciseSprites[ex.id];
+  const hasGif=sources.some(src=>/\.gif(?:$|\?)/i.test(src));
+  container.replaceChildren();
+  container.classList.remove('pose-animation');
+  container.classList.toggle('single',sources.length===1||hasGif||!!spriteInfo);
+  if(spriteInfo){
+    const sprite=document.createElement('div');
+    sprite.className='exercise-sprite';
+    sprite.style.backgroundImage='url("exercise-images/animations/'+spriteInfo[0]+'")';
+    sprite.style.backgroundSize='600% '+(spriteInfo[2]*100)+'%';
+    sprite.style.backgroundPosition='0 '+(spriteInfo[2]===1?0:spriteInfo[1]*100/(spriteInfo[2]-1))+'%';
+    sprite.style.setProperty('--cell-ratio',spriteInfo[3]);
+    sprite.setAttribute('role','img');
+    sprite.setAttribute('aria-label',ex.name+' hareket animasyonu');
+    container.append(sprite);
+    return false;
+  }
+  if(!sources.length){container.innerHTML=animatedExerciseIllustration(ex);return false}
+  const posePair=sources.length===2&&!hasGif;
+  if(posePair)container.classList.add('pose-animation');
+  (hasGif?[sources[0]]:sources).forEach((src,index)=>{
+    const img=document.createElement('img');
+    img.src=src;
+    img.alt=ex.name+(posePair?(index===0?' başlangıç pozisyonu':'bitiş pozisyonu'):' hareket animasyonu');
+    img.loading='lazy';
+    img.decoding='async';
+    if(posePair&&index===1)img.setAttribute('aria-hidden','true');
+    container.append(img);
+  });
+  return true;
+}
+function openExercise(ex){
+  modalEx=ex;
+  document.getElementById('modalName').textContent=ex.name;
+  document.getElementById('modalMeta').textContent=ex.category+' · '+ex.sets+' set · '+ex.reps+' tekrar';
+  const saved=state.videos[ex.id]||'',visual=document.getElementById('modalVisual');
+  const hasImages=fillExerciseVisual(visual,ex),savedMedia=fillSavedMedia(visual,saved);
+  const credit=document.getElementById('modalCredit'),sources=exerciseImageMap[ex.id]||[];
+  if(!savedMedia){
+    const hasGif=sources.some(src=>/\.gif(?:$|\?)/i.test(src));
+    visual.classList.toggle('motion',hasGif);
+    if(hasGif){
+      const label=document.createElement('span');
+      label.className='motion-label';
+      label.textContent='Kısa hareket animasyonu';
+      visual.append(label);
+    }
+  }
+  credit.replaceChildren();
+  credit.style.display=hasImages?'block':'none';
+  if(hasImages&&!savedMedia){
+    const sourcePath=sources[0].replace(/^exercise-images\//,'');
+    const link=document.createElement('a');
+    if(sourcePath.indexOf('real/')===0){
+      link.href='https://github.com/ArelliGoutham/exercise-database/tree/main/exercises';
+      link.textContent='Görsel: open exercise database · RepDB/CC0 attribution';
+    }else{
+      link.href='https://github.com/chaosbastler/opentraining-exercises/blob/03aa2b3370064b519a53c6cebe22b4c74ed960fc/'+encodeURI(sourcePath);
+      link.textContent='Görsel: Everkinetic · CC BY-SA 3.0';
+    }
+    link.rel='noopener';
+    credit.append(link);
+  }
+  document.getElementById('youtubeSearch').href='https://www.youtube.com/results?search_query='+encodeURIComponent(ex.name+' proper form');
+  document.getElementById('savedVideoRow').style.display=saved?'block':'none';
+  if(saved)document.getElementById('youtube').href=saved;
+  document.getElementById('videoUrl').value=saved;
+  document.getElementById('modal').classList.add('open');
+}
 function renderProgram(){
 let p=activeProgram(),d=day(),tabs=document.getElementById('programTabs');
 tabs.replaceChildren(...state.programs.map(x=>{let b=document.createElement('button');b.className='program-tab'+(x.id===activeProgramId?' active':'');b.textContent=x.name;b.onclick=()=>{activeProgramId=x.id;active=x.days[0]?x.days[0].id:'';renderProgram()};return b}),Object.assign(document.createElement('button'),{className:'program-tab program-add',textContent:'+'}));

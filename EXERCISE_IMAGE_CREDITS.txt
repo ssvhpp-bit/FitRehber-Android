@@ -30,3 +30,11 @@ and RepDB exercise assets. RepDB is used in-app with attribution.
 Exercise Database: https://github.com/ArelliGoutham/exercise-database
 Free Exercise Database: https://github.com/yuhonas/free-exercise-db
 RepDB: https://github.com/RepDB/exercise-dataset
+
+Generated exercise animations
+=============================
+
+Original human-form sprite animations for additional catalog movements were
+created for FitRehber and are bundled locally in
+app/src/main/assets/exercise-images/animations/. Existing licensed two-pose
+illustrations alternate between their start and end positions in the app.

@@ -13,8 +13,9 @@ https://creativecommons.org/licenses/by-sa/3.0/
 
 The original exercise image files are included without changes. Per-exercise
 source file paths are listed in app/src/main/assets/exercise-images/credits.json.
-The Hyperextension image is an animated GIF; the other image pairs show
-starting and ending exercise positions.
+The GIFs in exercise-images/animated/ are adaptations of the image pairs,
+resized and crossfaded between their starting and ending positions. The
+Hyperextension image is the original animated GIF.
 
 The FitRehber launcher icon (app/src/main/res/drawable-nodpi/fitr_icon.png)
 is a recolored adaptation of Dumbbell-flys-1.png by Everkinetic and is

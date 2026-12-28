@@ -35,7 +35,8 @@ RepDB: https://github.com/RepDB/exercise-dataset
 Generated exercise animations
 =============================
 
-Original human-form sprite animations for additional catalog movements were
-created for FitRehber and are bundled locally in
-app/src/main/assets/exercise-images/animations/. Existing licensed two-pose
-illustrations are crossfaded between their start and end positions in the app.
+Anatomical muscle-group animation GIFs in
+app/src/main/assets/exercise-images/human-animations/ were generated for
+FitCrew. They show a representative movement for each muscle group, with the
+target area highlighted in red; they do not demonstrate every exercise's
+exact form.

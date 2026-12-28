@@ -44,20 +44,20 @@ const exercises = Object.entries(catalogContext.groups).flatMap(([category, name
   })));
 assert.equal(exercises.length, 119, 'catalog contains all 119 movements');
 
-const mapContext = {};
+const animationStart = html.indexOf('const exerciseAnimationByCategory={');
+const animationEnd = html.indexOf('\nfunction fillExerciseVisual', animationStart);
+assert.notEqual(animationStart, -1, 'muscle group animations are mapped');
+const animationContext = {};
 vm.runInNewContext(
-  `${fs.readFileSync(`${assetRoot}/exercise-images/map.js`, 'utf8')};globalThis.map=exerciseImageMap;`,
-  mapContext);
-const spriteStart = html.indexOf('const generatedExerciseSprites={');
-const spriteEnd = html.indexOf('\nfunction animatedExerciseIllustration', spriteStart);
-const spriteContext = {};
-vm.runInNewContext(
-  `${html.slice(spriteStart, spriteEnd)};globalThis.sprites=generatedExerciseSprites;`,
-  spriteContext);
+  `${html.slice(animationStart, animationEnd)};globalThis.animations=exerciseAnimationByCategory;`,
+  animationContext);
 for (const exercise of exercises) {
-  const svg = context.render(exercise);
-  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-  assert.match(svg, /fill="#20232a"|stroke="#20232a"/);
+  const animation = animationContext.animations[exercise.category];
+  assert.ok(animation, `${exercise.name} has a muscle group animation`);
+  const path = `${assetRoot}/exercise-images/human-animations/${animation}`;
+  assert.ok(fs.existsSync(path), `${exercise.name} animation exists`);
+  assert.equal(fs.readFileSync(path).subarray(0, 3).toString(), 'GIF',
+    `${exercise.name} animation is an animated GIF`);
 }
 
 const visualStart = html.indexOf('function fillExerciseVisual(container,ex){');
@@ -65,8 +65,7 @@ const visualEnd = html.indexOf('\nfunction openExercise(ex){', visualStart);
 assert.notEqual(visualStart, -1);
 assert.notEqual(visualEnd, -1);
 const visualContext = {
-  exerciseImageMap: mapContext.map,
-  generatedExerciseSprites: spriteContext.sprites,
+  exerciseAnimationByCategory: animationContext.animations,
   document: {
     createElement() {
       return {style: {setProperty() {}}, setAttribute() {}};
@@ -85,13 +84,15 @@ function visualFor(id) {
     replaceChildren() { this.children = []; },
     append(child) { this.children.push(child); }
   };
-  visualContext.render(visual, {id, name: id});
-  return visual.innerHTML;
+  const exercise = exercises.find(item => item.id === id);
+  visualContext.render(visual, exercise);
+  return visual.children[0];
 }
-assert.match(visualFor('lat-pulldown'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-assert.doesNotMatch(visualFor('flat-barbell-press'), /<img\b/);
-assert.match(visualFor('hyperextension'), /<animateTransform\b|<svg\b/);
-assert.doesNotMatch(visualFor('dumbbell-bench-press'), /exercise-images\/animations\//,
-  'real photo and sprite assets are replaced by the monochrome renderer');
+assert.equal(visualFor('lat-pulldown').src,
+  'exercise-images/human-animations/back.gif');
+assert.equal(visualFor('flat-barbell-press').src,
+  'exercise-images/human-animations/chest.gif');
+assert.equal(visualFor('barbell-curl').src,
+  'exercise-images/human-animations/biceps.gif');
 
 console.log('Exercise animation tests passed');

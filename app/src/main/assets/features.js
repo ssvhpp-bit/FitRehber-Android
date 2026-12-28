@@ -461,14 +461,6 @@ openExercise = function (ex) {
   save();
   document.getElementById('modalVisual').classList.remove('saved-media', 'motion');
   baseOpenExercise(ex);
-  const saved = state.videos[ex.id] || '';
-  if ((exerciseImageMap[ex.id] || [])[0]?.startsWith('exercise-images/real/') && !/\.(gif|mp4|webm)(?:$|\?)/i.test(saved)) {
-    const link = document.querySelector('#modalCredit a');
-    if (link) {
-      link.href = 'https://github.com/ArelliGoutham/exercise-database/blob/main/ATTRIBUTION.md';
-      link.textContent = 'Görsel kaynakları ve lisans bilgisi';
-    }
-  }
   const guide = document.getElementById('modalGuide');
   guide.textContent = 'Hareketi kontrollü ve ağrısız aralıkta yapın. Nefesinizi tutmayın; yükü formunuzu koruyabileceğiniz seviyede seçin. Ağrı hissederseniz durun. Görseller siyah-beyaz çizim animasyonudur; gerçek hareketi değil form fikrini gösterir.';
 };

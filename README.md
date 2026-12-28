@@ -21,7 +21,7 @@ Users must explicitly opt in before body measurements or workout history are sha
 
 The rest timer starts when a set is checked; per-exercise duration fields are not shown.
 
-The program cards, library and Form view show consistent monochrome animated line drawings for every catalog movement. These drawings are conceptual form animations, not photographs or exact intermediate movement. User-saved GIF and video URLs can still be displayed in Form and replace the bundled drawing. Source and license credits are included in `app/src/main/assets/exercise-images/credits.json` and `EXERCISE_IMAGE_CREDITS.txt`. Links open in a separate in-app browser without access to the backup interface.
+The program cards, library and Form view show anatomical human exercise animations with the target muscle group highlighted in red. Animations represent a movement for the muscle group and are not an exact demonstration of every individual exercise. User-saved GIF and video URLs can still be displayed in Form and replace the bundled animation. Image source notes are in `EXERCISE_IMAGE_CREDITS.txt`; external links open in a separate in-app browser without access to the backup interface.
 
 ## Compatibility
 

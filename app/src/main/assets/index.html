@@ -61,10 +61,6 @@ html.keyboard-open #social.view{padding-bottom:calc(10px + env(safe-area-inset-b
 #social .social-sports-return{flex:none;width:46px;height:46px;padding:7px;font-size:28px;line-height:1}
 #social .social-page-title{margin:0 auto}
 :root[data-theme="light"] #social.view{background:#fff;color:#161616}
-.exercise-sprite{flex:none;background-repeat:no-repeat;animation:exercise-sprite-cycle 1.8s steps(6,end) infinite}
-.modal-exercise-visual .exercise-sprite{height:240px;width:min(100%,calc(240px * var(--cell-ratio,1)));border-radius:8px}
-.exercise-illustration .exercise-sprite{height:48px;width:calc(48px * var(--cell-ratio,1));border-radius:7px}
-@keyframes exercise-sprite-cycle{from{background-position-x:0}to{background-position-x:120%}}
 </style>
 </head>
 <body><div class="shell">
@@ -80,7 +76,6 @@ html.keyboard-open #social.view{padding-bottom:calc(10px + env(safe-area-inset-b
 <nav id="socialNav" class="social-nav" aria-label="Sosyal bölümleri" hidden><button class="active" type="button" data-social-view="feed" aria-label="Akış"><span>⌂</span><small>Akış</small></button><button type="button" data-social-view="nearby" aria-label="Çevre"><span>⌖</span><small>Çevre</small></button><button type="button" data-social-view="messages" aria-label="Mesajlar"><span>✉</span><small>Mesajlar</small></button><button type="button" data-social-view="profile" aria-label="Profilim"><span>◉</span><small>Profil</small></button></nav>
 <nav class="tabs"><button class="active" data-view="program">📋<br>Programım</button><button data-view="library">📚<br>Kütüphane</button><button data-view="history">📅<br>Geçmiş</button><button data-view="measurements">📏<br>Gelişimim</button><button data-view="social">👥<br>Sosyal</button></nav>
 <div id="modal" class="modal"><div class="sheet"><div class="row"><b id="modalName"></b><button id="close" class="smallbtn">✕</button></div><p id="modalMeta"></p><div id="modalVisual" class="modal-exercise-visual" aria-label="Hareket görseli"></div><p id="modalCredit" class="image-credit" style="display:none"></p><p id="modalGuide">Hareketi kontrollü yapın, eklemleri ağrısız hareket aralığında tutun ve ağırlığı doğru formu koruyabildiğiniz seviyede seçin. Ağrı hissederseniz durun.</p><a id="youtubeSearch" rel="noopener">YouTube'da form videosu ara</a><p id="savedVideoRow" style="display:none"><a id="youtube" rel="noopener">Kaydedilen video bağlantısını aç</a></p><hr><label class="muted">Kendi video/GIF bağlantınız</label><input id="videoUrl" type="url" placeholder="https://…"><button id="saveVideo" class="primary">Bağlantıyı kaydet</button></div></div><div id="toast" class="toast"></div>
-<script src="exercise-images/map.js"></script>
 <script src="supabase.js"></script>
 <script>
 'use strict';
@@ -139,22 +134,6 @@ else if(ex.category==='Karın')pose='<path d="M22 68h76" stroke="#64748b" stroke
 else if(ex.category==='Omuz')pose='<circle cx="57" cy="17" r="6" fill="#cbd5e1"/><path d="M57 24v29m0-20L34 44m23-11 23 11m-23 9-14 23m14-23 14 23" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 34L34 44m23-10 23 10" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/><path d="M28 42h-5m5 0h5m48 0h5m-5 0h5" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>';
 else pose='<circle cx="57" cy="17" r="6" fill="#cbd5e1"/><path d="M57 24v29m0-20L38 42l8 13m11-22 18 9-8 13m-10-2-14 23m14-23 14 23" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 42l8 13m29-22-8 13" stroke="'+accent+'" stroke-width="4" stroke-linecap="round"/><path d="M40 54v-5m4 5v-5m18-16h-5m5 4h-5" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>';
 return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 86" role="presentation"><rect width="120" height="86" rx="8" fill="#0b1220"/><path d="M10 77h100" stroke="#334155" stroke-width="2"/>'+pose+'<circle cx="105" cy="15" r="5" fill="'+accent+'"/></svg>'}
-const generatedExerciseSprites={
-'dumbbell-bench-press':['sheet-01.jpg',0,4,1],'decline-dumbbell-press':['sheet-01.jpg',1,4,1],'machine-chest-fly':['sheet-01.jpg',2,4,1],'incline-push-up':['sheet-01.jpg',3,4,1],
-'decline-push-up':['sheet-02.jpg',0,3,.75],'close-grip-push-up':['sheet-02.jpg',1,3,.75],'low-to-high-cable-fly':['sheet-02.jpg',2,3,.75],
-'close-grip-lat-pulldown':['sheet-03.jpg',0,4,1],'underhand-lat-pulldown':['sheet-03.jpg',1,4,1],'one-arm-cable-row':['sheet-03.jpg',2,4,1],'machine-row':['sheet-03.jpg',3,4,1],
-'inverted-row':['sheet-04.jpg',0,4,1],'rack-pull':['sheet-04.jpg',1,4,1],'seated-dumbbell-shoulder-press':['sheet-04.jpg',2,4,1],'bent-over-rear-delt-raise':['sheet-04.jpg',3,4,1],
-'cable-rear-delt-fly':['sheet-05.jpg',0,4,1],'landmine-press':['sheet-05.jpg',1,4,1],'y-raise':['sheet-05.jpg',2,4,1],'cable-front-raise':['sheet-05.jpg',3,4,1],
-'barbell-curl':['sheet-06.jpg',0,4,1],'reverse-curl':['sheet-06.jpg',1,4,1],'zottman-curl':['sheet-06.jpg',2,4,1],'bayesian-cable-curl':['sheet-06.jpg',3,4,1],
-'cross-body-hammer-curl':['sheet-07.jpg',0,4,1],'diamond-push-up':['sheet-07.jpg',1,4,1],'overhead-cable-triceps-extension':['sheet-07.jpg',2,4,1],'cable-triceps-kickback':['sheet-07.jpg',3,4,1],
-'bench-triceps-extension':['sheet-08.jpg',0,4,1],'wrist-roller':['sheet-08.jpg',1,4,1],'behind-the-back-wrist-curl':['sheet-08.jpg',2,4,1],'wrist-extension':['sheet-08.jpg',3,4,1],
-'front-squat':['sheet-09.jpg',0,4,1],'walking-lunge':['sheet-09.jpg',1,4,1],'reverse-lunge':['sheet-09.jpg',2,4,1],'step-up':['sheet-09.jpg',3,4,1],
-'sumo-deadlift':['sheet-10.jpg',0,4,1],'single-leg-romanian-deadlift':['sheet-10.jpg',1,4,1],'nordic-hamstring-curl':['sheet-10.jpg',2,4,1],'single-leg-calf-raise':['sheet-10.jpg',3,4,1],
-'hip-thrust':['sheet-11.jpg',0,4,1],'glute-bridge':['sheet-11.jpg',1,4,1],'cable-glute-kickback':['sheet-11.jpg',2,4,1],'sumo-squat':['sheet-11.jpg',3,4,1],
-'clamshell':['clamshell.jpg',0,1,.5],'reverse-crunch':['sheet-12.jpg',1,4,1],'toe-touches':['sheet-12.jpg',2,4,1],'pallof-press':['sheet-12.jpg',3,4,1],
-'v-up':['sheet-13.jpg',0,2,.5],'cable-wood-chop':['sheet-13.jpg',1,2,.5],
-'goblet-squat':['goblet-squat.jpg',0,1,.391],'bird-dog':['bird-dog.jpg',0,1,.5]
-};
 function animatedExerciseIllustration(ex){
 const key=ex.name.toLocaleLowerCase('tr-TR');
 const color='#20232a';
@@ -175,12 +154,24 @@ if(/curl|wrist|zottman|pinch|roller/.test(key)){
 }
 return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 100" role="presentation"><rect width="150" height="100" rx="10" fill="#fff"/><path d="M18 84h114" stroke="#a8adb5" stroke-width="2" stroke-linecap="round"/>'+person+movement+'</svg>';
 }
+const exerciseAnimationByCategory={
+  'Göğüs':'chest.gif','Sırt':'back.gif','Omuz':'shoulders.gif','Biceps':'biceps.gif',
+  'Triceps':'triceps.gif','Ön Kol':'forearms.gif','Bacak':'legs.gif','Kalça':'glutes.gif',
+  'Karın':'abs.gif'
+};
 function fillExerciseVisual(container,ex){
   container.replaceChildren();
   container.classList.remove('pose-animation');
   container.classList.add('single');
-  container.innerHTML=animatedExerciseIllustration(ex);
-  return false;
+  const animation=exerciseAnimationByCategory[ex.category];
+  if(!animation){container.innerHTML=animatedExerciseIllustration(ex);return false}
+  const img=document.createElement('img');
+  img.src='exercise-images/human-animations/'+animation;
+  img.alt=ex.name+' için hedef kas grubunu gösteren temsili animasyon';
+  img.loading='lazy';
+  img.decoding='async';
+  container.append(img);
+  return true;
 }
 function openExercise(ex){
   modalEx=ex;
@@ -188,31 +179,18 @@ function openExercise(ex){
   document.getElementById('modalMeta').textContent=ex.category+' · '+ex.sets+' set · '+ex.reps+' tekrar';
   const saved=state.videos[ex.id]||'',visual=document.getElementById('modalVisual');
   const hasImages=fillExerciseVisual(visual,ex),savedMedia=fillSavedMedia(visual,saved);
-  const credit=document.getElementById('modalCredit'),sources=exerciseImageMap[ex.id]||[];
+  const credit=document.getElementById('modalCredit');
   if(!savedMedia){
     visual.classList.toggle('motion',hasImages);
     if(hasImages){
       const label=document.createElement('span');
       label.className='motion-label';
-      label.textContent=sources.length===2?'İki pozisyon arasında geçiş':'Kısa hareket animasyonu';
+      label.textContent='Temsili kas animasyonu';
       visual.append(label);
     }
   }
   credit.replaceChildren();
-  credit.style.display=hasImages&&!savedMedia?'block':'none';
-  if(hasImages&&!savedMedia){
-    const sourcePath=sources[0].replace(/^exercise-images\//,'');
-    const link=document.createElement('a');
-    if(sourcePath.indexOf('real/')===0){
-      link.href='https://github.com/ArelliGoutham/exercise-database/tree/main/exercises';
-      link.textContent='Görsel: open exercise database · RepDB/CC0 attribution';
-    }else{
-      link.href='https://github.com/chaosbastler/opentraining-exercises/blob/03aa2b3370064b519a53c6cebe22b4c74ed960fc/'+encodeURI(sourcePath);
-      link.textContent='Görsel: Everkinetic · CC BY-SA 3.0';
-    }
-    link.rel='noopener';
-    credit.append(link);
-  }
+  credit.style.display='none';
   document.getElementById('youtubeSearch').href='https://www.youtube.com/results?search_query='+encodeURIComponent(ex.name+' proper form');
   document.getElementById('savedVideoRow').style.display=saved?'block':'none';
   if(saved)document.getElementById('youtube').href=saved;

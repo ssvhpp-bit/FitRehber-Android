@@ -194,9 +194,9 @@ public final class MainActivity extends Activity {
                     connection.setConnectTimeout(12_000);
                     connection.setReadTimeout(20_000);
                     connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY);
-                    connection.setRequestProperty("Authorization",
-                            "Bearer " + (accessToken == null || accessToken.isEmpty()
-                                    ? SUPABASE_PUBLISHABLE_KEY : accessToken));
+                    if (accessToken != null && !accessToken.isEmpty()) {
+                        connection.setRequestProperty("Authorization", "Bearer " + accessToken);
+                    }
                     if (contentType != null && !contentType.isEmpty()) {
                         connection.setRequestProperty("Content-Type", contentType);
                     }

@@ -397,11 +397,11 @@ function cancelWorkout(session) {
 
 let libraryMode = 'all', equipment = 'all';
 function equipmentOf(name) {
-  if (/dumbbell|hammer curl|arnold|lateral raise|front raise|shrug/i.test(name)) return 'Dambıl';
-  if (/cable|pulldown|pushdown|face pull|crossover/i.test(name)) return 'Kablo';
-  if (/barbell|ez-bar|pendlay/i.test(name)) return 'Halter';
+  if (/dumbbell|goblet|hammer curl|arnold|lateral raise|front raise|shrug|zottman/i.test(name)) return 'Dambıl';
+  if (/cable|pulldown|pushdown|face pull|crossover|pallof|wood chop|kickback/i.test(name)) return 'Kablo';
+  if (/barbell|ez-bar|pendlay|rack pull|front squat|deadlift|landmine/i.test(name)) return 'Halter';
   if (/machine|leg press|leg curl|leg extension|pec deck/i.test(name)) return 'Makine';
-  if (/plank|push-up|pull-up|crunch|raise|dips|dead bug|mountain/i.test(name)) return 'Vücut ağırlığı';
+  if (/plank|push-up|pull-up|crunch|raise|dips|dead bug|mountain|lunge|step-up|bridge|clamshell|nordic|toe touch|v-up|inverted row/i.test(name)) return 'Vücut ağırlığı';
   return 'Diğer';
 }
 const libraryOptions = document.getElementById('libraryOptions');

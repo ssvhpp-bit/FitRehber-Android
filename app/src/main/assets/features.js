@@ -40,15 +40,21 @@ featureStyle.textContent = `
 .measurement-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .measurement-pair label{display:block}
 .measurement-pair input{margin-top:3px}
-.progress-hero{background:linear-gradient(135deg,#172b46,#142033 58%,#172b46);border:1px solid #31527a;border-radius:16px;padding:17px;margin-bottom:12px}
+.progress-hero{background:linear-gradient(135deg,#172b46,#142033 58%,#172b46);border:1px solid #31527a;border-radius:16px;padding:14px;margin-bottom:10px}
 .progress-hero .eyebrow{color:#93c5fd;font-size:10px;font-weight:800;letter-spacing:1.2px}
-.progress-hero h2{font-size:21px;margin:4px 0}
-.progress-hero p{margin:0;color:#bdc9dc;font-size:12px}
-.progress-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.progress-hero h2{font-size:18px;margin:3px 0}
+.progress-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
 .progress-summary>div{background:#0b122066;border:1px solid #ffffff16;border-radius:10px;padding:9px}
 .progress-summary b,.progress-summary span{display:block}
 .progress-summary b{font-size:15px}
 .progress-summary span{font-size:10px;color:#bdc9dc}
+.measurement-entry>summary{list-style:none;cursor:pointer;font-weight:700}
+.measurement-entry>summary::-webkit-details-marker,.measurement-record>summary::-webkit-details-marker{display:none}
+.measurement-entry[open]>summary{margin-bottom:10px}
+.measurement-record>summary{list-style:none;cursor:pointer}
+.measurement-record-summary{display:flex;flex-direction:column;gap:3px}
+.measurement-record-summary span{font-size:11px;color:var(--muted)}
+.measurement-record .feature-note{margin-bottom:8px}
 .measurement-chart{padding:13px;margin-bottom:11px}
 .measurement-chart select{margin:8px 0 2px}
 .measurement-chart svg{display:block;width:100%;height:auto;overflow:visible}
@@ -503,8 +509,7 @@ function measurementHistory() {
 function renderMeasurementProgress(content, entries) {
   const hero = document.createElement('section'); hero.className = 'progress-hero';
   const eyebrow = document.createElement('div'); eyebrow.className = 'eyebrow'; eyebrow.textContent = 'FITREHBER PRO · KİŞİSEL TAKİP';
-  const title = document.createElement('h2'); title.textContent = 'Gelişimim';
-  const intro = document.createElement('p'); intro.textContent = 'Vücut ölçülerini kaydet, değişimini kendi geçmişinle takip et.';
+  const title = document.createElement('h2'); title.textContent = 'Ölçü gelişimin';
   const summary = document.createElement('div'); summary.className = 'progress-summary';
   const latest = entries[entries.length - 1]?.item;
   [[String(entries.length), 'ölçüm kaydı'], [latest ? latest.date : 'Henüz yok', 'son kayıt']].forEach(([value, label]) => {
@@ -513,7 +518,7 @@ function renderMeasurementProgress(content, entries) {
     const caption = document.createElement('span'); caption.textContent = label;
     item.append(strong, caption); summary.append(item);
   });
-  hero.append(eyebrow, title, intro, summary); content.append(hero);
+  hero.append(eyebrow, title, summary); content.append(hero);
 
   const chart = document.createElement('section'); chart.className = 'card measurement-chart';
   const chartHeading = document.createElement('b'); chartHeading.textContent = 'Ölçü trendin';
@@ -577,7 +582,9 @@ function renderMeasurements() {
   content.replaceChildren();
   const entries = measurementHistory();
   renderMeasurementProgress(content, entries);
-  const form = document.createElement('form'); form.className = 'panel';
+  const entry = document.createElement('details'); entry.className = 'panel measurement-entry';
+  const entryToggle = document.createElement('summary'); entryToggle.textContent = '＋ Ölçüm ekle';
+  const form = document.createElement('form');
   const heading = document.createElement('b'); heading.textContent = 'Yeni ölçüm kaydı';
   const note = document.createElement('p'); note.className = 'feature-note';
   note.textContent = 'İstediğin alanları doldur. Kayıtların cihazında saklanır ve yedeğe dahil edilir.';
@@ -612,20 +619,22 @@ function renderMeasurements() {
     if (!save()) { state.measurements.pop(); return; }
     renderMeasurements(); toast('Ölçüler kaydedildi');
   };
-  content.append(form);
+  entry.append(entryToggle, form); content.append(entry);
   [...entries].reverse().forEach(({item,index}) => {
-    const card = document.createElement('div'); card.className = 'card';
-    const top = document.createElement('div'); top.className = 'row';
+    const card = document.createElement('details'); card.className = 'card measurement-record';
+    const top = document.createElement('summary'); top.className = 'measurement-record-summary';
     const title = document.createElement('b'); title.textContent = item.date;
+    const displayValues = measurementDisplayFields.filter(([key]) => item.values[key] != null);
+    const formatValue = ([key,text]) => text.split(' (')[0] + ': ' + item.values[key] + (key === 'weight' ? ' kg' : ' cm');
+    const preview = document.createElement('span');
+    preview.textContent = displayValues.slice(0, 2).map(formatValue).join(' · ') || 'Ölçüm ayrıntılarını gör';
+    top.append(title, preview); card.append(top);
     const remove = document.createElement('button'); remove.className = 'smallbtn danger'; remove.textContent = 'Sil';
     remove.setAttribute('aria-label', item.date + ' ölçümünü sil');
     remove.onclick = () => { if (!confirm('Bu ölçüm silinsin mi?')) return; const removed = state.measurements.splice(index, 1)[0]; if (!save()) { state.measurements.splice(index, 0, removed); return; } renderMeasurements(); };
-    top.append(title, remove); card.append(top);
     const values = document.createElement('p'); values.className = 'feature-note';
-    values.textContent = measurementDisplayFields.filter(([key]) => item.values[key] != null).map(([key,text]) =>
-      text.split(' (')[0] + ': ' + item.values[key] + (key === 'weight' ? ' kg' : ' cm')
-    ).join(' · ');
-    card.append(values); content.append(card);
+    values.textContent = displayValues.map(formatValue).join(' · ');
+    card.append(values, remove); content.append(card);
   });
 }
 document.querySelector('[data-view="measurements"]').addEventListener('click', renderMeasurements);

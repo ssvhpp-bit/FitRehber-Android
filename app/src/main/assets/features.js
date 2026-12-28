@@ -237,7 +237,7 @@ function addProgramExerciseButton(parent) {
   button.className = 'primary program-add-workout';
   button.textContent = '＋ Kütüphaneden hareket ekle';
   button.onclick = () => {
-    if (!day()) { toast('Önce bu programa bir gün ekleyin'); document.querySelector('[data-view="create"]').click(); return; }
+    if (!day()) { toast('Önce bu programa bir gün ekleyin'); openProgramTools('dayName'); return; }
     addToActiveDay = true;
     document.querySelector('[data-view="library"]').click();
     document.getElementById('search').focus();
@@ -648,7 +648,7 @@ const fileInput = document.createElement('input'); fileInput.type = 'file'; file
 const backupButtons = document.createElement('div'); backupButtons.className = 'feature-actions';
 backupButtons.append(exportButton, importButton);
 backupPanel.append(backupTitle, backupButtons, fileInput);
-document.getElementById('create').prepend(backupPanel);
+document.getElementById('backupArea').append(backupPanel);
 exportButton.onclick = () => {
   const data = JSON.stringify({format: 'fitrehber-backup', version: 1, state});
   if (window.FitRehberBackup) window.FitRehberBackup.exportBackup(data);

@@ -13,6 +13,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
+            android:windowLayoutInDisplayCutoutMode="shortEdges"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

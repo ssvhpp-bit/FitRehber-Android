@@ -40,6 +40,7 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private String pendingBackup;
     private int pendingLocationCallbackId;
+    private volatile boolean profilePhotoViewerOpen;
     private LocationManager pendingLocationManager;
     private LocationListener pendingLocationListener;
     private Runnable pendingLocationTimeout;
@@ -103,6 +104,7 @@ public final class MainActivity extends Activity {
         webView.addJavascriptInterface(new BackupBridge(), "FitRehberBackup");
         webView.addJavascriptInterface(new SupabaseBridge(), "FitRehberApi");
         webView.addJavascriptInterface(new LocationBridge(), "FitRehberLocation");
+        webView.addJavascriptInterface(new PhotoViewerBridge(), "FitRehberUi");
         webView.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
@@ -202,6 +204,13 @@ public final class MainActivity extends Activity {
                     android.widget.Toast.makeText(MainActivity.this, "Dosya kaydedici bulunamadı", android.widget.Toast.LENGTH_LONG).show();
                 }
             });
+        }
+    }
+
+    public final class PhotoViewerBridge {
+        @JavascriptInterface
+        public void setPhotoViewerOpen(boolean open) {
+            profilePhotoViewerOpen = open;
         }
     }
 
@@ -438,6 +447,12 @@ public final class MainActivity extends Activity {
         if (externalWebView != null) {
             if (externalWebView.canGoBack()) externalWebView.goBack();
             else closeExternal();
+        } else if (profilePhotoViewerOpen && webView != null) {
+            profilePhotoViewerOpen = false;
+            webView.evaluateJavascript(
+                    "window.fitRehberClosePhotoViewer && window.fitRehberClosePhotoViewer()",
+                    null
+            );
         } else if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {

@@ -70,6 +70,13 @@
   #social .profile-photo-wrap{width:92px;height:92px;position:relative;flex:0 0 92px}
   #social .profile-photo-wrap .cloud-avatar{width:92px;height:92px}
   #social .profile-photo-pencil{position:absolute;right:0;bottom:0;width:31px;height:31px;border:2px solid #fff;border-radius:50%;background:#191919;color:#fff}
+  #social .avatar-crop-editor{width:100%;margin:12px 0;padding:14px;border:1px solid #e8e1d5;border-radius:14px;background:#faf8f4}
+  #social .avatar-crop-stage{width:min(68vw,220px);aspect-ratio:1;margin:0 auto 10px;overflow:hidden;border:3px solid #fff;border-radius:50%;background:#eee8dc;box-shadow:0 2px 12px #0002;touch-action:none;cursor:grab}
+  #social .avatar-crop-stage:active{cursor:grabbing}
+  #social .avatar-crop-stage img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none;user-select:none;will-change:transform}
+  #social .avatar-crop-editor label{display:block;color:#575149;font-size:12px}
+  #social .avatar-crop-editor input[type=range]{width:100%;accent-color:#927b57}
+  #social .avatar-crop-hint{margin:2px 0 0;color:#777;font-size:11px;text-align:center}
   #social .nearby-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 8px;padding:10px 2px}
   #social .nearby-person{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;text-align:center}
   #social .nearby-person .cloud-avatar{width:60px;height:60px;flex-basis:60px}
@@ -133,19 +140,45 @@
       viewer.hidden = true;
       viewer.setAttribute('role', 'dialog');
       viewer.setAttribute('aria-modal', 'true');
-      const close = button('×', () => { viewer.hidden = true; }, 'social-photo-close');
+      const close = button('×', () => closeAvatarPreview(viewer), 'social-photo-close');
       close.setAttribute('aria-label', 'Fotoğrafı kapat');
       const image = node('img');
       image.alt = 'Büyütülmüş profil fotoğrafı';
       viewer.append(close, image);
-      viewer.addEventListener('click', event => { if (event.target === viewer) viewer.hidden = true; });
+      viewer.addEventListener('click', event => { if (event.target === viewer) closeAvatarPreview(viewer); });
       document.getElementById('social').append(viewer);
     }
     const image = viewer.querySelector('img');
     image.removeAttribute('src');
     image.alt = `${nameOf(profile)} profil fotoğrafı`;
     viewer.hidden = false;
+    window.FitRehberUi?.setPhotoViewerOpen(true);
     setPrivateImage(image, profile.avatar_url);
+  }
+  function closeAvatarPreview(viewer = document.getElementById('socialPhotoViewer')) {
+    if (viewer) viewer.hidden = true;
+    window.FitRehberUi?.setPhotoViewerOpen(false);
+  }
+  window.fitRehberClosePhotoViewer = () => closeAvatarPreview();
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !document.getElementById('socialPhotoViewer')?.hidden) {
+      closeAvatarPreview();
+    }
+  });
+  async function cropAvatar(source, zoom, offsetX, offsetY, stage) {
+    const side = Math.min(source.naturalWidth, source.naturalHeight) / zoom;
+    const stageScale = stage.clientWidth / Math.min(source.naturalWidth, source.naturalHeight);
+    const half = side / 2;
+    const centerX = Math.max(half, Math.min(source.naturalWidth - half, source.naturalWidth / 2 - offsetX / (stageScale * zoom)));
+    const centerY = Math.max(half, Math.min(source.naturalHeight - half, source.naturalHeight / 2 - offsetY / (stageScale * zoom)));
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 512;
+    canvas.getContext('2d').drawImage(source, centerX - half, centerY - half, side, side, 0, 0, 512, 512);
+    return new Promise((resolve, reject) => canvas.toBlob(
+      blob => blob ? resolve(blob) : reject(new Error('Profil fotoğrafı kırpılamadı')),
+      'image/jpeg',
+      0.88
+    ));
   }
   async function setPrivateImage(image, url) {
     try { image.src = await cloud.imageUrl(url); }
@@ -500,13 +533,77 @@
     const editPhoto = button('✎', () => avatarPicker.click(), 'profile-photo-pencil');
     editPhoto.setAttribute('aria-label', 'Profil fotoğrafını değiştir');
     photoWrap.append(profilePhoto, editPhoto);
+    const cropEditor = node('div', 'avatar-crop-editor');
+    cropEditor.hidden = true;
+    const cropStage = node('div', 'avatar-crop-stage');
+    const cropPreview = node('img');
+    cropPreview.alt = 'Profil fotoğrafı kırpma önizlemesi';
+    cropStage.append(cropPreview);
+    const cropLabel = node('label', '', 'Yakınlaştır');
+    const cropZoom = node('input');
+    cropZoom.type = 'range';
+    cropZoom.min = '1';
+    cropZoom.max = '3';
+    cropZoom.step = '0.05';
+    cropZoom.value = '1';
+    cropZoom.setAttribute('aria-label', 'Profil fotoğrafını yakınlaştır');
+    cropLabel.append(cropZoom);
+    cropEditor.append(cropStage, cropLabel,
+      node('p', 'avatar-crop-hint', 'Yüzünü ortalamak için fotoğrafı sürükle, yakınlaştırmayı ayarla.'));
+    let avatarCrop = null;
+    const updateCropPreview = () => {
+      if (!avatarCrop) return;
+      avatarCrop.zoom = Number(cropZoom.value);
+      cropPreview.style.transform = `translate(${avatarCrop.offsetX}px,${avatarCrop.offsetY}px) scale(${avatarCrop.zoom})`;
+    };
+    cropZoom.oninput = updateCropPreview;
+    let cropDrag = null;
+    cropStage.onpointerdown = event => {
+      if (!avatarCrop) return;
+      cropDrag = {pointerId: event.pointerId, x: event.clientX, y: event.clientY,
+        offsetX: avatarCrop.offsetX, offsetY: avatarCrop.offsetY};
+      cropStage.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    };
+    cropStage.onpointermove = event => {
+      if (!cropDrag || cropDrag.pointerId !== event.pointerId || !avatarCrop) return;
+      const zoom = Number(cropZoom.value);
+      const coverScale = cropStage.clientWidth / Math.min(avatarCrop.image.naturalWidth, avatarCrop.image.naturalHeight) * zoom;
+      const maxX = Math.max(0, (avatarCrop.image.naturalWidth * coverScale - cropStage.clientWidth) / 2);
+      const maxY = Math.max(0, (avatarCrop.image.naturalHeight * coverScale - cropStage.clientHeight) / 2);
+      avatarCrop.offsetX = Math.max(-maxX, Math.min(maxX, cropDrag.offsetX + event.clientX - cropDrag.x));
+      avatarCrop.offsetY = Math.max(-maxY, Math.min(maxY, cropDrag.offsetY + event.clientY - cropDrag.y));
+      updateCropPreview();
+    };
+    cropStage.onpointerup = cropStage.onpointercancel = () => { cropDrag = null; };
     avatarPicker.onchange = () => {
       const file = avatarPicker.files?.[0];
       if (!file) return;
-      const previewUrl = URL.createObjectURL(file);
-      profilePhoto.src = previewUrl;
-      profilePhoto.alt = 'Yeni profil fotoğrafı önizlemesi';
-      profilePhoto.onload = () => URL.revokeObjectURL(previewUrl);
+      if (!file.type.startsWith('image/') || file.size > 12_000_000) {
+        avatarPicker.value = '';
+        showMessage(profileForm, '12 MB’tan küçük bir fotoğraf seç.');
+        return;
+      }
+      saveProfile.disabled = true;
+      if (avatarCrop?.objectUrl) URL.revokeObjectURL(avatarCrop.objectUrl);
+      avatarCrop = null;
+      const objectUrl = URL.createObjectURL(file);
+      const sourceImage = new Image();
+      sourceImage.onload = () => {
+        avatarCrop = {image: sourceImage, objectUrl, offsetX: 0, offsetY: 0, zoom: 1};
+        cropPreview.src = objectUrl;
+        cropZoom.value = '1';
+        cropEditor.hidden = false;
+        updateCropPreview();
+        saveProfile.disabled = false;
+      };
+      sourceImage.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        avatarPicker.value = '';
+        showMessage(profileForm, 'Fotoğraf açılamadı.', true);
+        saveProfile.disabled = false;
+      };
+      sourceImage.src = objectUrl;
     };
     const profileSummaryBlock = node('div', 'profile-summary');
     profileSummaryBlock.append(photoWrap, node('p', '', profile.bio || 'Henüz profil açıklaması eklemedin.'));
@@ -517,14 +614,15 @@
     const bio = node('textarea'); bio.value = profile.bio || ''; bio.placeholder = 'Kısa profil açıklaması (en fazla 150 karakter)'; bio.maxLength = 150;
     if (bio.value.length > 150) profileForm.append(node('p', 'cloud-info', 'Mevcut açıklaman 150 karakterden uzun; kaydetmeden önce kısalt.'));
     const saveProfile = node('button', 'smallbtn', 'Profili kaydet'); saveProfile.type = 'submit';
-    profileForm.append(avatarPicker, firstName, lastName, username, bio, saveProfile);
+    profileForm.append(avatarPicker, cropEditor, firstName, lastName, username, bio, saveProfile);
     profileForm.onsubmit = async event => {
       event.preventDefault(); saveProfile.disabled = true;
       try {
         if (bio.value.length > 150) throw new Error('Profil açıklaması en fazla 150 karakter olabilir.');
+        if (avatarPicker.files?.[0] && !avatarCrop) throw new Error('Profil fotoğrafının kırpma önizlemesi yükleniyor.');
         let avatarUrl = profile.avatar_url;
-        if (avatarPicker.files?.[0]) {
-          const photo = await compressImage(avatarPicker.files[0]);
+        if (avatarCrop) {
+          const photo = await cropAvatar(avatarCrop.image, avatarCrop.zoom, avatarCrop.offsetX, avatarCrop.offsetY, cropStage);
           avatarUrl = await cloud.uploadImage(photo, user.id);
         }
         await cloud.updateProfile({
@@ -534,6 +632,8 @@
           bio: bio.value.trim(),
           avatar_url: avatarUrl
         });
+        if (avatarCrop?.objectUrl) URL.revokeObjectURL(avatarCrop.objectUrl);
+        avatarCrop = null;
         await renderSocial();
         toast('Profil kaydedildi');
       } catch (error) { showMessage(profileForm, errorText(error), true); }

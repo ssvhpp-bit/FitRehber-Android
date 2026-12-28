@@ -157,8 +157,8 @@ const generatedExerciseSprites={
 };
 function animatedExerciseIllustration(ex){
 const key=ex.name.toLocaleLowerCase('tr-TR');
-const color={'Göğüs':'#e69b58','Sırt':'#64a893','Omuz':'#d0ac57','Biceps':'#d88b55','Triceps':'#9886c0','Ön Kol':'#cf8290','Bacak':'#679dbb','Kalça':'#a48abe','Karın':'#58a99c'}[ex.category]||'#7188b5';
-const person='<circle cx="77" cy="20" r="7" fill="#4a5362"/><path d="M77 29v23m0-16-13 8m13-8 12 7m-12 9-12 22m12-22 13 22" fill="none" stroke="#4a5362" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
+const color='#20232a';
+const person='<circle cx="77" cy="20" r="7" fill="#20232a"/><path d="M77 29v23m0-16-13 8m13-8 12 7m-12 9-12 22m12-22 13 22" fill="none" stroke="#20232a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
 let movement;
 if(/curl|wrist|zottman|pinch|roller/.test(key)){
   movement='<path d="M77 35l12 9" fill="none" stroke="#4a5362" stroke-width="6" stroke-linecap="round"/><g transform-origin="89px 44px"><path d="M89 44l19 13" fill="none" stroke="'+color+'" stroke-width="6" stroke-linecap="round"/><path d="M105 54v12m-5-9h10" stroke="#78694c" stroke-width="3" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" values="8 89 44;-72 89 44;8 89 44" dur="1.7s" repeatCount="indefinite"/></g>';
@@ -173,32 +173,14 @@ if(/curl|wrist|zottman|pinch|roller/.test(key)){
 }else{
   movement='<g transform-origin="89px 44px"><path d="M89 44l19 13" fill="none" stroke="'+color+'" stroke-width="6" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" values="0 89 44;-35 89 44;0 89 44" dur="2s" repeatCount="indefinite"/></g>';
 }
-return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 100" role="presentation"><rect width="150" height="100" rx="10" fill="#f7f5ef"/><path d="M18 84h114" stroke="#ddd8ce" stroke-width="2" stroke-linecap="round"/>'+person+movement+'<circle cx="128" cy="17" r="5" fill="'+color+'"/></svg>';
+return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 100" role="presentation"><rect width="150" height="100" rx="10" fill="#fff"/><path d="M18 84h114" stroke="#a8adb5" stroke-width="2" stroke-linecap="round"/>'+person+movement+'</svg>';
 }
 function fillExerciseVisual(container,ex){
-  const sources=exerciseImageMap[ex.id]||[],spriteInfo=generatedExerciseSprites[ex.id];
   container.replaceChildren();
-  container.classList.toggle('single',sources.length>0||!!spriteInfo);
-  if(spriteInfo){
-    const sprite=document.createElement('div');
-    sprite.className='exercise-sprite';
-    sprite.style.backgroundImage='url("exercise-images/animations/'+spriteInfo[0]+'")';
-    sprite.style.backgroundSize='600% '+(spriteInfo[2]*100)+'%';
-    sprite.style.backgroundPosition='0 '+(spriteInfo[2]===1?0:spriteInfo[1]*100/(spriteInfo[2]-1))+'%';
-    sprite.style.setProperty('--cell-ratio',spriteInfo[3]);
-    sprite.setAttribute('role','img');
-    sprite.setAttribute('aria-label',ex.name+' hareket animasyonu');
-    container.append(sprite);
-    return false;
-  }
-  if(!sources.length){container.innerHTML=animatedExerciseIllustration(ex);return false}
-  const img=document.createElement('img');
-  img.src=sources.length===2?'exercise-images/animated/'+ex.id+'.gif':sources[0];
-  img.alt=ex.name+(sources.length===2?' başlangıç ve bitiş pozisyonları arasında geçiş':' hareket animasyonu');
-  img.loading='lazy';
-  img.decoding='async';
-  container.append(img);
-  return true;
+  container.classList.remove('pose-animation');
+  container.classList.add('single');
+  container.innerHTML=animatedExerciseIllustration(ex);
+  return false;
 }
 function openExercise(ex){
   modalEx=ex;

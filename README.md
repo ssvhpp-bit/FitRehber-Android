@@ -21,7 +21,7 @@ Users must explicitly opt in before body measurements or workout history are sha
 
 The rest timer starts when a set is checked; per-exercise duration fields are not shown.
 
-The program cards, library and Form view show bundled movement visuals. Image pairs use looping GIFs with crossfades between the start and end positions; the transitions are not actual intermediate movement. Other movements use generated sprite animations, and Hyperextension uses its original animated GIF. Some images depict related variations rather than exact matches. Source and license credits are included in `app/src/main/assets/exercise-images/credits.json` and `EXERCISE_IMAGE_CREDITS.txt`. Links open in a separate in-app browser without access to the backup interface; direct saved GIF and video URLs can be displayed in Form.
+The program cards, library and Form view show consistent monochrome animated line drawings for every catalog movement. These drawings are conceptual form animations, not photographs or exact intermediate movement. User-saved GIF and video URLs can still be displayed in Form and replace the bundled drawing. Source and license credits are included in `app/src/main/assets/exercise-images/credits.json` and `EXERCISE_IMAGE_CREDITS.txt`. Links open in a separate in-app browser without access to the backup interface.
 
 ## Compatibility
 

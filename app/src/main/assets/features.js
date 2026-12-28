@@ -470,7 +470,7 @@ openExercise = function (ex) {
     }
   }
   const guide = document.getElementById('modalGuide');
-  guide.textContent = 'Hareketi kontrollü ve ağrısız aralıkta yapın. Nefesinizi tutmayın; yükü formunuzu koruyabileceğiniz seviyede seçin. Ağrı hissederseniz durun. Görseller benzer bir varyasyon gösterebilir; iki pozisyon arasındaki geçiş gerçek hareketi göstermez.';
+  guide.textContent = 'Hareketi kontrollü ve ağrısız aralıkta yapın. Nefesinizi tutmayın; yükü formunuzu koruyabileceğiniz seviyede seçin. Ağrı hissederseniz durun. Görseller siyah-beyaz çizim animasyonudur; gerçek hareketi değil form fikrini gösterir.';
 };
 document.getElementById('saveVideo').onclick = () => {
   if (!modalEx) return;

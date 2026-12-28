@@ -13,6 +13,7 @@
   let lastNotificationCount = null;
   let pendingNotificationBadge = false;
   let feedFilter = 'new';
+  let feedSearchQuery = '';
   let lastPromptIndex = -1;
   let hiddenChatsUnlocked = false;
 
@@ -57,6 +58,12 @@
   #social .cloud-small,#social .cloud-info{color:#777}
   #social .cloud-form input,#social .cloud-form textarea,#social .cloud-form select{background:#fafafa;border-color:#e8e8e8;color:#171717}
   #social .social-composer{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 0 12px;border-bottom:1px solid #eee}
+  #social .social-main-search{width:100%;margin:2px 0 12px;padding:11px 14px;background:#f7f5ef;border:1px solid #e5dfd2;border-radius:24px;color:#2f2b24;font-size:14px;outline:none}
+  #social .social-main-search::placeholder{color:#81796c}
+  #social .social-main-search:focus{border-color:#d8d0bf;background:#faf8f2}
+  #social .social-chat-search{width:100%;margin:8px 0 10px;padding:11px 14px;background:#f7f5ef;border:1px solid #e5dfd2;border-radius:24px;color:#2f2b24;font-size:14px;outline:none}
+  #social .social-chat-search::placeholder{color:#81796c}
+  #social .social-chat-search:focus{border-color:#d8d0bf;background:#faf8f2}
   #social .social-composer .cloud-avatar{width:38px;height:38px;flex-basis:38px}
   #social .social-composer-input{flex:1;min-width:0;width:auto;margin:0!important;border-radius:24px!important;padding:10px 14px!important;background:#f5f5f5!important}
   #social .social-composer-options{width:100%;margin-top:8px}
@@ -862,7 +869,21 @@
     newTab.classList.toggle('active', feedFilter === 'new');
     friendsTab.classList.toggle('active', feedFilter === 'friends');
     feedTabs.append(newTab, friendsTab);
-    viewContent.append(composer, feedTabs, feed);
+    const mainSearch = node('input', 'social-main-search');
+    mainSearch.type = 'search';
+    mainSearch.placeholder = 'Paylaşım, kişi veya konu ara';
+    mainSearch.setAttribute('aria-label', 'Ana menüde ara');
+    mainSearch.value = feedSearchQuery;
+    mainSearch.oninput = () => {
+      feedSearchQuery = mainSearch.value;
+      const query = feedSearchQuery.trim().toLocaleLowerCase('tr-TR');
+      Array.from(feed.children).forEach(child => {
+        if (child.classList?.contains('cloud-info')) return;
+        const haystack = (child.textContent || '').toLocaleLowerCase('tr-TR');
+        child.hidden = !!query && !haystack.includes(query);
+      });
+    };
+    viewContent.append(mainSearch, composer, feedTabs, feed);
     try {
       let authors = null;
       if (feedFilter === 'friends') {
@@ -877,6 +898,7 @@
       if (!posts.length) feed.append(node('p', 'cloud-info', feedFilter === 'friends'
         ? 'Arkadaşlarının henüz paylaşımı yok.'
         : 'Henüz paylaşım yok. İlk paylaşımı sen yap.'));
+      mainSearch.dispatchEvent(new Event('input'));
     } catch (error) { showMessage(feed, errorText(error), true); }
   }
 
@@ -992,6 +1014,7 @@
     let searchVersion = 0;
     if (messagesOnly) {
       messageSearch = node('input');
+      messageSearch.className = 'social-chat-search';
       messageSearch.type = 'search';
       messageSearch.placeholder = cloud.hasHiddenChatCode()
         ? 'Sohbetlerde ara veya gizli sohbet kodunu gir'

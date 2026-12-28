@@ -51,6 +51,7 @@
   #social .notification-badge[hidden]{display:none}
   #social .social-account-actions{display:flex;flex-direction:column;align-items:center;gap:0;flex:none}
   #social .social-account-actions .cloud-icon{padding:1px 8px}
+  #social .social-account-actions .social-profile-settings{font-size:23px;padding:3px 9px}
   #social .social-body{padding:10px 15px 20px;max-width:560px;margin:0 auto}
   #social .cloud-card{background:#fff;border:1px solid #f0f0f0;border-radius:13px;padding:13px;margin:9px 0;color:#171717}
   #social .cloud-small,#social .cloud-info{color:#777}
@@ -563,7 +564,7 @@
     }
     if (socialView === 'profile') {
       const accountActions = node('div', 'social-account-actions');
-      const settings = button('⚙', () => document.getElementById('settingsButton').click(), 'cloud-icon');
+      const settings = button('⚙', () => document.getElementById('settingsButton').click(), 'cloud-icon social-profile-settings');
       settings.setAttribute('aria-label', 'Uygulama ayarlarını aç');
       accountActions.append(settings);
       top.append(accountActions);

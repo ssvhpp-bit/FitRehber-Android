@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -21,6 +22,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -39,6 +41,7 @@ import android.util.Base64;
 public final class MainActivity extends Activity {
     private WebView webView;
     private WebView externalWebView;
+    private FrameLayout mainContentRoot;
     private Uri pendingAuthLink;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingBackup;
@@ -60,22 +63,18 @@ public final class MainActivity extends Activity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
+            getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+        } else {
+            getWindow().setStatusBarColor(android.graphics.Color.rgb(11, 15, 25));
+            getWindow().setNavigationBarColor(android.graphics.Color.rgb(13, 19, 32));
         }
-        getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 29) {
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
         webView = new WebView(this);
-        webView.setOnApplyWindowInsetsListener((view, insets) -> {
-            android.graphics.Insets systemBars = insets.getInsets(
-                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
-            );
-            view.setPadding(
-                    systemBars.left,
-                    systemBars.top,
-                    systemBars.right,
-                    systemBars.bottom
-            );
-            return insets;
-        });
+        mainContentRoot = createInsetRoot(webView);
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
@@ -127,8 +126,8 @@ public final class MainActivity extends Activity {
         webView.addJavascriptInterface(new LocationBridge(), "FitRehberLocation");
         webView.addJavascriptInterface(new PhotoViewerBridge(), "FitRehberUi");
         webView.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
-        setContentView(webView);
-        if (Build.VERSION.SDK_INT >= 35) webView.requestApplyInsets();
+        setContentView(mainContentRoot);
+        if (Build.VERSION.SDK_INT >= 30) mainContentRoot.requestApplyInsets();
         webView.loadUrl("file:///android_asset/index.html");
         captureAuthLink(getIntent());
     }
@@ -194,8 +193,32 @@ public final class MainActivity extends Activity {
         layout.addView(toolbar);
         layout.addView(externalWebView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-        setContentView(layout);
+        setContentView(createInsetRoot(layout));
         externalWebView.loadUrl(uri.toString());
+    }
+
+    private FrameLayout createInsetRoot(View content) {
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(android.graphics.Color.rgb(11, 15, 25));
+        root.addView(content, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+        if (Build.VERSION.SDK_INT >= 30) {
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets systemBars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                );
+                view.setPadding(
+                        systemBars.left,
+                        systemBars.top,
+                        systemBars.right,
+                        systemBars.bottom
+                );
+                return insets;
+            });
+        }
+        return root;
     }
 
     private void closeExternal() {
@@ -203,7 +226,8 @@ public final class MainActivity extends Activity {
         externalWebView.stopLoading();
         externalWebView.destroy();
         externalWebView = null;
-        setContentView(webView);
+        setContentView(mainContentRoot);
+        if (Build.VERSION.SDK_INT >= 30) mainContentRoot.requestApplyInsets();
     }
 
     public final class BackupBridge {

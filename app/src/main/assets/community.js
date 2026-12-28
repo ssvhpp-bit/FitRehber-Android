@@ -46,6 +46,9 @@
   #social .social-page-title{font-size:18px;font-weight:700;color:#151515}
   #social .social-topbar .smallbtn{background:transparent;border:0;color:#333}
   #social .social-topbar>.cloud-row{width:100%}
+  #social .social-topbar.social-messages-topbar{position:relative}
+  #social .social-messages-topbar .social-page-title{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+  #social .social-new-message{margin-left:auto;flex:none;width:38px;height:38px;font-size:23px}
   #social .social-notification-button{position:relative;flex:none;width:38px;height:38px;font-size:23px}
   #social .notification-badge{position:absolute;top:-2px;left:-2px;min-width:17px;height:17px;padding:0 4px;border-radius:10px;background:#d93025;color:#fff;font-size:10px;line-height:17px;text-align:center;opacity:1;transition:opacity .45s ease,transform .45s ease;transform:scale(1)}
   #social .notification-badge.is-fading{opacity:0;transform:scale(.75);pointer-events:none}
@@ -552,6 +555,7 @@
     }
     const header = node('div', 'social-topbar');
     const top = node('div', 'cloud-row');
+    if (socialView === 'messages') header.classList.add('social-messages-topbar');
     const titles = {feed: 'FitCrew', nearby: 'Yakındakiler', friends: 'Arkadaşlar', messages: 'Mesajlar', notifications: 'Bildirimler', profile: 'Profilim'};
     const title = node('b', socialView === 'feed' ? 'social-brand cloud-grow' : 'social-page-title cloud-grow', titles[socialView] || 'FitCrew');
     const viewContent = node('main', 'social-body');
@@ -575,6 +579,16 @@
       settings.setAttribute('aria-label', 'Uygulama ayarlarını aç');
       accountActions.append(settings);
       top.append(accountActions);
+    }
+    if (socialView === 'messages') {
+      const newMessage = button('➤', () => {
+        socialView = 'friends';
+        document.querySelectorAll('[data-social-view]').forEach(item => item.classList.remove('active'));
+        renderSocial();
+      }, 'cloud-icon social-new-message');
+      newMessage.setAttribute('aria-label', 'Kişi bul veya yeni sohbet başlat');
+      newMessage.title = 'Yeni sohbet';
+      top.append(newMessage);
     }
     header.append(top);
     socialContent.append(header, viewContent);
@@ -906,11 +920,6 @@
     const section = node('section', 'cloud-card');
     section.append(node('b', '', messagesOnly ? 'Mesajlar' : 'Arkadaşlar'));
     parent.append(section);
-    if (messagesOnly) section.append(button('Kişi bul / yeni sohbet', () => {
-      socialView = 'friends';
-      document.querySelectorAll('[data-social-view]').forEach(button => button.classList.remove('active'));
-      renderSocial();
-    }));
     if (!messagesOnly) {
       const search = node('form', 'cloud-form');
       const input = node('input'); input.placeholder = 'Kullanıcı adı ara'; input.required = true; input.maxLength = 24;

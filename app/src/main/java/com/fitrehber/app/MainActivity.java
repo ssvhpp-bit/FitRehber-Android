@@ -13,8 +13,17 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import android.util.Base64;
 
 public final class MainActivity extends Activity {
     private WebView webView;
@@ -23,6 +32,9 @@ public final class MainActivity extends Activity {
     private String pendingBackup;
     private static final int EXPORT_BACKUP = 101;
     private static final int IMPORT_BACKUP = 102;
+    private static final String SUPABASE_URL = "https://rwloomhfuxihcekhpatk.supabase.co";
+    private static final String SUPABASE_PUBLISHABLE_KEY = "sb_publishable_1890ywq59zwbbeOtkcG7Zw_tHFROSHh";
+    private final ExecutorService cloudRequests = Executors.newFixedThreadPool(3);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,7 +57,15 @@ public final class MainActivity extends Activity {
                 fileCallback = callback;
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("application/json");
+                String[] acceptTypes = params.getAcceptTypes();
+                boolean wantsImage = false;
+                if (acceptTypes != null) {
+                    for (String type : acceptTypes) {
+                        if (type != null && type.startsWith("image/")) wantsImage = true;
+                    }
+                }
+
+                intent.setType(wantsImage ? "image/*" : "application/json");
                 try {
                     startActivityForResult(intent, IMPORT_BACKUP);
                 } catch (android.content.ActivityNotFoundException e) {
@@ -62,6 +82,7 @@ public final class MainActivity extends Activity {
         webView.getSettings().setAllowContentAccess(true);
         webView.getSettings().setMediaPlaybackRequiresUserGesture(true);
         webView.addJavascriptInterface(new BackupBridge(), "FitRehberBackup");
+        webView.addJavascriptInterface(new SupabaseBridge(), "FitRehberApi");
         webView.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
@@ -136,6 +157,95 @@ public final class MainActivity extends Activity {
         }
     }
 
+    public final class SupabaseBridge {
+        @JavascriptInterface
+        public String config() {
+            JSONObject config = new JSONObject();
+            try {
+                config.put("url", SUPABASE_URL);
+                config.put("publishableKey", SUPABASE_PUBLISHABLE_KEY);
+            } catch (org.json.JSONException e) {
+                return "{}";
+            }
+            return config.toString();
+        }
+
+        @JavascriptInterface
+        public void request(int callbackId, String method, String path, String accessToken,
+                            String body, String contentType, boolean base64Body,
+                            boolean upsert, String prefer) {
+            if (callbackId < 1 || callbackId > 2_000_000_000 ||
+                    !("GET".equals(method) || "POST".equals(method) || "DELETE".equals(method)) ||
+                    path == null || path.length() > 4096 || path.contains("..") ||
+                    path.contains("//") || path.contains("\r") || path.contains("\n") ||
+                    !(path.startsWith("/auth/v1/") || path.startsWith("/rest/v1/") ||
+                            path.startsWith("/storage/v1/")) ||
+                    body != null && body.length() > 8_000_000) {
+                respond(callbackId, 0, "Invalid request");
+                return;
+            }
+            cloudRequests.execute(() -> {
+                HttpURLConnection connection = null;
+                int status = 0;
+                String response = "";
+                try {
+                    connection = (HttpURLConnection) new URL(SUPABASE_URL + path).openConnection();
+                    connection.setRequestMethod(method);
+                    connection.setConnectTimeout(12_000);
+                    connection.setReadTimeout(20_000);
+                    connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY);
+                    connection.setRequestProperty("Authorization",
+                            "Bearer " + (accessToken == null || accessToken.isEmpty()
+                                    ? SUPABASE_PUBLISHABLE_KEY : accessToken));
+                    if (contentType != null && !contentType.isEmpty()) {
+                        connection.setRequestProperty("Content-Type", contentType);
+                    }
+                    if (upsert) connection.setRequestProperty("x-upsert", "true");
+                    if (prefer != null && !prefer.isEmpty() && prefer.length() < 128) {
+                        connection.setRequestProperty("Prefer", prefer);
+                    }
+                    if (body != null && !body.isEmpty()) {
+                        connection.setDoOutput(true);
+                        byte[] bytes = base64Body
+                                ? Base64.decode(body, Base64.DEFAULT)
+                                : body.getBytes(StandardCharsets.UTF_8);
+                        try (OutputStream out = connection.getOutputStream()) {
+                            out.write(bytes);
+                        }
+                    }
+                    status = connection.getResponseCode();
+                    InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+                    if (stream != null) {
+                        try (InputStream input = stream; ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                            byte[] buffer = new byte[8192];
+                            int count;
+                            while ((count = input.read(buffer)) != -1) {
+                                output.write(buffer, 0, count);
+                                if (output.size() > 2_000_000) throw new java.io.IOException("Response too large");
+                            }
+                            response = output.toString(StandardCharsets.UTF_8.name());
+                        }
+                    }
+                } catch (Exception e) {
+                    response = "{\"message\":\"Supabase bağlantısı başarısız\"}";
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+                respond(callbackId, status, response);
+            });
+        }
+
+        private void respond(int callbackId, int status, String body) {
+            if (callbackId < 1 || callbackId > 2_000_000_000) return;
+            String result = "{\"status\":" + status + ",\"body\":" + JSONObject.quote(body == null ? "" : body) + "}";
+            runOnUiThread(() -> {
+                if (webView != null) {
+                    webView.evaluateJavascript("window.fitRehberCloudResponse(" + callbackId + "," + JSONObject.quote(result) + ")", null);
+                }
+            });
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -180,6 +290,7 @@ public final class MainActivity extends Activity {
             webView.destroy();
             webView = null;
         }
+        cloudRequests.shutdownNow();
         super.onDestroy();
     }
 }

@@ -312,6 +312,7 @@ function finishWorkout(d) {
   Object.keys(state.setDetails).forEach(k => { if (k.indexOf(prefix) === 0) delete state.setDetails[k]; });
   if (!save()) { state = before; renderProgram(); return; }
   renderProgram(); renderHistory(); toast('Antrenman kaydedildi');
+  if (window.fitRehberRefreshSharedData) window.fitRehberRefreshSharedData().catch(() => toast('Koçla eşitleme başarısız'));
 }
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let selectedHistoryDate = '';
@@ -618,6 +619,7 @@ function renderMeasurements() {
     state.measurements.push({date: date.value, values});
     if (!save()) { state.measurements.pop(); return; }
     renderMeasurements(); toast('Ölçüler kaydedildi');
+    if (window.fitRehberRefreshSharedData) window.fitRehberRefreshSharedData().catch(() => toast('Koçla eşitleme başarısız'));
   };
   entry.append(entryToggle, form); content.append(entry);
   [...entries].reverse().forEach(({item,index}) => {
@@ -631,7 +633,7 @@ function renderMeasurements() {
     top.append(title, preview); card.append(top);
     const remove = document.createElement('button'); remove.className = 'smallbtn danger'; remove.textContent = 'Sil';
     remove.setAttribute('aria-label', item.date + ' ölçümünü sil');
-    remove.onclick = () => { if (!confirm('Bu ölçüm silinsin mi?')) return; const removed = state.measurements.splice(index, 1)[0]; if (!save()) { state.measurements.splice(index, 0, removed); return; } renderMeasurements(); };
+    remove.onclick = () => { if (!confirm('Bu ölçüm silinsin mi?')) return; const removed = state.measurements.splice(index, 1)[0]; if (!save()) { state.measurements.splice(index, 0, removed); return; } renderMeasurements(); if (window.fitRehberRefreshSharedData) window.fitRehberRefreshSharedData().catch(() => toast('Koçla eşitleme başarısız')); };
     const values = document.createElement('p'); values.className = 'feature-note';
     values.textContent = displayValues.map(formatValue).join(' · ');
     card.append(values, remove); content.append(card);

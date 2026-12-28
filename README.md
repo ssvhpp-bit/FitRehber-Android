@@ -2,7 +2,17 @@
 
 Native Android WebView shell for the offline-first FitRehber workout planner. The app includes program tabs, set weight and repetition tracking, an automatic rest timer, workout history and calendar, body measurements with personal trend charts and comparisons (including shoulders and left/right arm and leg entries), favorites, equipment filters, and JSON backup and restore. Custom programs and days can be deleted, and exercises can be added from the library to the active program day. Data stays on the device unless exported.
 
-Program and day controls are under Programım; backups and reset are in Ayarlar. The header switches between light and dark themes. Koçum and Sosyal are not yet available: they require a configured online service and do not currently provide accounts, coaching, or social features.
+Program and day controls are under Programım; backups and reset are in Ayarlar. The header switches between light and dark themes. Koçum and Sosyal use Supabase and require the one-time setup below before sign-up and online data become available.
+
+## Supabase setup
+
+The Android client uses the Supabase Project URL and publishable key configured in `MainActivity.java`. The publishable key is intended for client apps; never put a `service_role` or secret key in the app. Before using online features:
+
+1. Run `supabase/migrations/202612280001_fitrehber_cloud.sql` once in the project's Supabase SQL Editor.
+2. Enable email/password sign-in in Supabase Auth. Email confirmation follows the project's Auth settings.
+3. Coach accounts must be granted by the project owner in SQL Editor after the user creates an account, for example: `update public.profiles set is_coach = true where id = (select id from auth.users where email = 'coach@example.com');`
+
+Social posts and uploaded images are public community content. Users must explicitly opt in before body measurements or workout history are shared with a connected coach. Row-level security policies restrict profile edits, posts, comments, coach links, program proposals, and shared progress; reports are submitted for review by the project owner. Do not share sensitive personal information in public posts.
 
 The rest timer starts when a set is checked; per-exercise duration fields are not shown.
 
@@ -12,7 +22,7 @@ The program cards, library and Form view show bundled movement visuals. Some ima
 
 - Minimum Android version: Android 7.0 (API 24)
 - Target SDK: 35; built against SDK 36
-- Uses the device's Android System WebView; internet is only needed to open external video links.
+- Uses the device's Android System WebView; the workout planner works offline, while account, coach, and social features need internet.
 
 ## Build
 

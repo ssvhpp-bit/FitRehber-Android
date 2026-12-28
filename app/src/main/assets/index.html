@@ -64,11 +64,7 @@ html.keyboard-open #social.view{padding-bottom:calc(10px + env(safe-area-inset-b
 .exercise-sprite{flex:none;background-repeat:no-repeat;animation:exercise-sprite-cycle 1.8s steps(6,end) infinite}
 .modal-exercise-visual .exercise-sprite{height:240px;width:min(100%,calc(240px * var(--cell-ratio,1)));border-radius:8px}
 .exercise-illustration .exercise-sprite{height:48px;width:calc(48px * var(--cell-ratio,1));border-radius:7px}
-.pose-animation{position:relative}
-.pose-animation img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain;animation:exercise-pose-cycle 1.8s ease-in-out infinite}
-.pose-animation img:nth-child(2){animation-delay:-.9s}
-@keyframes exercise-sprite-cycle{from{background-position-x:0}to{background-position-x:100%}}
-@keyframes exercise-pose-cycle{0%,40%{opacity:1}50%,90%{opacity:0}100%{opacity:1}}
+@keyframes exercise-sprite-cycle{from{background-position-x:0}to{background-position-x:120%}}
 </style>
 </head>
 <body><div class="shell">
@@ -179,13 +175,10 @@ if(/curl|wrist|zottman|pinch|roller/.test(key)){
 }
 return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 100" role="presentation"><rect width="150" height="100" rx="10" fill="#f7f5ef"/><path d="M18 84h114" stroke="#ddd8ce" stroke-width="2" stroke-linecap="round"/>'+person+movement+'<circle cx="128" cy="17" r="5" fill="'+color+'"/></svg>';
 }
-function fillExerciseVisual(container,ex){let sources=exerciseImageMap[ex.id]||[],spriteInfo=generatedExerciseSprites[ex.id];container.replaceChildren();container.classList.remove('pose-animation');container.classList.toggle('single',sources.length===1||!!spriteInfo);if(spriteInfo){let sprite=document.createElement('div');sprite.className='exercise-sprite';sprite.style.backgroundImage='url("exercise-images/animations/'+spriteInfo[0]+'")';sprite.style.backgroundSize='600% '+(spriteInfo[2]*100)+'%';sprite.style.backgroundPosition='0 '+(spriteInfo[2]===1?0:spriteInfo[1]*100/(spriteInfo[2]-1))+'%';sprite.style.setProperty('--cell-ratio',spriteInfo[3]);sprite.setAttribute('role','img');sprite.setAttribute('aria-label',ex.name+' hareket animasyonu');container.append(sprite);return false}if(!sources.length){container.innerHTML=exerciseIllustration(ex);return false}let animatedPair=sources.length===2&&!sources.some(src=>/\\.gif(?:$|\\?)/i.test(src));if(animatedPair)container.classList.add('pose-animation');let visibleSources=sources.some(src=>/\\.gif(?:$|\\?)/i.test(src))?[sources[0]]:sources;visibleSources.forEach((src,index)=>{let img=document.createElement('img');img.src=src;img.alt=ex.name+(animatedPair?(index===0?' başlangıç pozisyonu':'bitiş pozisyonu'):' hareket animasyonu');img.loading='lazy';img.decoding='async';if(animatedPair&&index===1)img.setAttribute('aria-hidden','true');container.append(img)});return true}
 function fillExerciseVisual(container,ex){
   const sources=exerciseImageMap[ex.id]||[],spriteInfo=generatedExerciseSprites[ex.id];
-  const hasGif=sources.some(src=>/\.gif(?:$|\?)/i.test(src));
   container.replaceChildren();
-  container.classList.remove('pose-animation');
-  container.classList.toggle('single',sources.length===1||hasGif||!!spriteInfo);
+  container.classList.toggle('single',sources.length>0||!!spriteInfo);
   if(spriteInfo){
     const sprite=document.createElement('div');
     sprite.className='exercise-sprite';
@@ -199,17 +192,12 @@ function fillExerciseVisual(container,ex){
     return false;
   }
   if(!sources.length){container.innerHTML=animatedExerciseIllustration(ex);return false}
-  const posePair=sources.length===2&&!hasGif;
-  if(posePair)container.classList.add('pose-animation');
-  (hasGif?[sources[0]]:sources).forEach((src,index)=>{
-    const img=document.createElement('img');
-    img.src=src;
-    img.alt=ex.name+(posePair?(index===0?' başlangıç pozisyonu':'bitiş pozisyonu'):' hareket animasyonu');
-    img.loading='lazy';
-    img.decoding='async';
-    if(posePair&&index===1)img.setAttribute('aria-hidden','true');
-    container.append(img);
-  });
+  const img=document.createElement('img');
+  img.src=sources.length===2?'exercise-images/animated/'+ex.id+'.gif':sources[0];
+  img.alt=ex.name+(sources.length===2?' başlangıç ve bitiş pozisyonları arasında geçiş':' hareket animasyonu');
+  img.loading='lazy';
+  img.decoding='async';
+  container.append(img);
   return true;
 }
 function openExercise(ex){
@@ -220,17 +208,16 @@ function openExercise(ex){
   const hasImages=fillExerciseVisual(visual,ex),savedMedia=fillSavedMedia(visual,saved);
   const credit=document.getElementById('modalCredit'),sources=exerciseImageMap[ex.id]||[];
   if(!savedMedia){
-    const hasGif=sources.some(src=>/\.gif(?:$|\?)/i.test(src));
-    visual.classList.toggle('motion',hasGif);
-    if(hasGif){
+    visual.classList.toggle('motion',hasImages);
+    if(hasImages){
       const label=document.createElement('span');
       label.className='motion-label';
-      label.textContent='Kısa hareket animasyonu';
+      label.textContent=sources.length===2?'İki pozisyon arasında geçiş':'Kısa hareket animasyonu';
       visual.append(label);
     }
   }
   credit.replaceChildren();
-  credit.style.display=hasImages?'block':'none';
+  credit.style.display=hasImages&&!savedMedia?'block':'none';
   if(hasImages&&!savedMedia){
     const sourcePath=sources[0].replace(/^exercise-images\//,'');
     const link=document.createElement('a');
@@ -268,7 +255,6 @@ let pct=total?Math.round(done/total*100):0;document.getElementById('progressText
 function populate(select){let p=activeProgram();select.replaceChildren(...p.days.map(d=>{let o=document.createElement('option');o.value=d.id;o.textContent=d.name;return o}))}
 function renderLibrary(){let cats=['Tümü',...Object.keys(groups)],filters=document.getElementById('categories');filters.replaceChildren(...cats.map(c=>{let b=document.createElement('button');b.className='filter'+(c===category?' active':'');b.textContent=c;b.onclick=()=>{category=c;renderLibrary()};return b}));let q=document.getElementById('search').value.trim().toLocaleLowerCase('tr'),items=names.filter(x=>(category==='Tümü'||x.category===category)&&(!q||(x.name+' '+x.category).toLocaleLowerCase('tr').includes(q)));document.getElementById('count').textContent=`${items.length} hareket gösteriliyor`;let list=document.getElementById('catalog');list.replaceChildren(...items.map(ex=>{let card=document.createElement('div');card.className='card row library-card';let main=document.createElement('div');main.className='library-card-main';let thumb=document.createElement('div');thumb.className='exercise-illustration library-thumbnail';thumb.setAttribute('aria-hidden','true');fillExerciseVisual(thumb,ex);let title=document.createElement('button');title.className='smallbtn exercise-name';title.textContent=ex.name+' · '+ex.category;title.onclick=()=>openExercise(ex);main.append(thumb,title);let actions=document.createElement('div');actions.className='library-card-actions';let add=document.createElement('button');add.className='smallbtn';add.textContent='+ Ekle';add.onclick=()=>{pending=ex.name;openProgramTools('daySelect');toast('Hedef günü seçip Ekle’ye dokunun')};actions.append(add);card.append(main,actions);return card}))}
 function fillSavedMedia(visual,url){if(!url)return false;if(/\.(mp4|webm)(?:$|\?)/i.test(url)){visual.classList.remove('saved-media','motion');visual.replaceChildren();let video=document.createElement('video');video.src=url;video.controls=true;video.loop=true;video.playsInline=true;video.muted=true;video.preload='metadata';visual.append(video);return true}if(/\.gif(?:$|\?)/i.test(url)){visual.classList.remove('motion');visual.replaceChildren();let img=document.createElement('img');img.src=url;img.alt='Kayıtlı hareket GIF animasyonu';visual.classList.add('saved-media','motion');visual.append(img);let label=document.createElement('span');label.className='motion-label';label.textContent='Kısa hareket animasyonu';visual.append(label);return true}return false}
-function openExercise(ex){modalEx=ex;document.getElementById('modalName').textContent=ex.name;document.getElementById('modalMeta').textContent=ex.category+' · '+ex.sets+' set · '+ex.reps+' tekrar';let saved=state.videos[ex.id]||'',visual=document.getElementById('modalVisual'),hasImages=fillExerciseVisual(visual,ex),savedMedia=fillSavedMedia(visual,saved),credit=document.getElementById('modalCredit'),sources=exerciseImageMap[ex.id]||[];if(!savedMedia){visual.classList.toggle('motion',sources.some(src=>/\.gif(?:$|\?)/i.test(src)));if(sources.some(src=>/\.gif(?:$|\?)/i.test(src))){let label=document.createElement('span');label.className='motion-label';label.textContent='Kısa hareket animasyonu';visual.append(label)}}credit.replaceChildren();credit.style.display=hasImages?'block':'none';if(hasImages&&!savedMedia){let sourcePath=sources[0].replace(/^exercise-images\//,'');let link=document.createElement('a');if(sourcePath.indexOf('/real/')===0){link.href='https://github.com/ArelliGoutham/exercise-database/tree/main/exercises';link.textContent='Görsel: open exercise database · RepDB/CC0 attribution'}else{link.href='https://github.com/chaosbastler/opentraining-exercises/blob/03aa2b3370064b519a53c6cebe22b4c74ed960fc/'+encodeURI(sourcePath);link.textContent='Görsel: Everkinetic · CC BY-SA 3.0'}link.rel='noopener';credit.append(link)}document.getElementById('youtubeSearch').href='https://www.youtube.com/results?search_query='+encodeURIComponent(ex.name+' proper form');document.getElementById('savedVideoRow').style.display=saved?'block':'none';if(saved)document.getElementById('youtube').href=saved;document.getElementById('videoUrl').value=saved;document.getElementById('modal').classList.add('open')}
 function prepareProgramTools(){populate(document.getElementById('daySelect'));let s=document.getElementById('exerciseSelect');if(!s.options.length)s.replaceChildren(...names.map(ex=>{let o=document.createElement('option');o.value=ex.name;o.textContent=ex.name;return o}))}
 function openProgramTools(focusId){document.querySelector('[data-view="program"]').click();document.getElementById('programTools').open=true;prepareProgramTools();if(focusId)document.getElementById(focusId).focus()}
 document.querySelectorAll('.tabs button,#settingsButton').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button,.view').forEach(e=>e.classList.remove('active'));if(b.closest('.tabs'))b.classList.add('active');document.getElementById(b.dataset.view).classList.add('active');document.getElementById('restTimer').hidden=b.dataset.view==='social';document.getElementById('socialNav').hidden=b.dataset.view!=='social';document.querySelector('.header').hidden=b.dataset.view==='social';document.querySelector('.shell').classList.toggle('social-mode',b.dataset.view==='social');if(b.dataset.view==='program')prepareProgramTools()});

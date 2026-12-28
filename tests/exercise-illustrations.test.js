@@ -63,6 +63,10 @@ for (const exercise of exercises) {
     for (const sourcePath of mapped) {
       assert.ok(fs.existsSync(`${assetRoot}/${sourcePath}`), `${exercise.name} asset exists: ${sourcePath}`);
     }
+    if (mapped.length === 2) {
+      assert.ok(fs.existsSync(`${assetRoot}/exercise-images/animated/${exercise.id}.gif`),
+        `${exercise.name} has an animated pair`);
+    }
   }
   if (generated) {
     const [file, row, rows] = generated;
@@ -71,9 +75,41 @@ for (const exercise of exercises) {
     assert.ok(row >= 0 && row < rows, `${exercise.name} points to a valid sprite row`);
   }
 }
-assert.match(html, /pose-animation img:nth-child\(2\)\{animation-delay:-\.9s\}/,
-  'static start/end image pairs alternate to demonstrate movement');
-assert.match(html, /@keyframes exercise-sprite-cycle\{from\{background-position-x:0\}to\{background-position-x:100%\}\}/,
-  'generated six-frame human sprite sheets animate');
+assert.match(html, /animation:exercise-sprite-cycle 1\.8s steps\(6,end\) infinite/);
+assert.match(html, /@keyframes exercise-sprite-cycle\{from\{background-position-x:0\}to\{background-position-x:120%\}\}/,
+  'six steps advance by one cell each without drifting between frames');
+
+const visualStart = html.indexOf('function fillExerciseVisual(container,ex){');
+const visualEnd = html.indexOf('\nfunction openExercise(ex){', visualStart);
+assert.notEqual(visualStart, -1);
+assert.notEqual(visualEnd, -1);
+const visualContext = {
+  exerciseImageMap: mapContext.map,
+  generatedExerciseSprites: spriteContext.sprites,
+  document: {
+    createElement() {
+      return {style: {setProperty() {}}, setAttribute() {}};
+    }
+  }
+};
+vm.runInNewContext(`${html.slice(visualStart, visualEnd)};globalThis.render=fillExerciseVisual;`, visualContext);
+function visualFor(id) {
+  const visual = {
+    children: [],
+    classList: {toggle() {}},
+    replaceChildren() { this.children = []; },
+    append(child) { this.children.push(child); }
+  };
+  visualContext.render(visual, {id, name: id});
+  return visual.children[0];
+}
+assert.equal(visualFor('lat-pulldown').src, 'exercise-images/animated/lat-pulldown.gif',
+  'two single-frame GIFs use the generated animated pair');
+assert.equal(visualFor('flat-barbell-press').src, 'exercise-images/animated/flat-barbell-press.gif',
+  'two PNGs use the generated animated pair');
+assert.equal(visualFor('hyperextension').src, mapContext.map.hyperextension[0],
+  'the existing animated GIF is retained');
+assert.equal(visualFor('dumbbell-bench-press').className, 'exercise-sprite',
+  'sprite-only exercises keep their generated animation');
 
 console.log('Exercise animation tests passed');

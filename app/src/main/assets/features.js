@@ -462,11 +462,6 @@ openExercise = function (ex) {
   document.getElementById('modalVisual').classList.remove('saved-media', 'motion');
   baseOpenExercise(ex);
   const saved = state.videos[ex.id] || '';
-  if (ex.id !== 'hyperextension' && !/\.gif(?:$|\?)/i.test(saved)) {
-    const label = document.querySelector('#modalVisual .motion-label');
-    if (label) label.remove();
-    document.getElementById('modalVisual').classList.remove('motion');
-  }
   if ((exerciseImageMap[ex.id] || [])[0]?.startsWith('exercise-images/real/') && !/\.(gif|mp4|webm)(?:$|\?)/i.test(saved)) {
     const link = document.querySelector('#modalCredit a');
     if (link) {
@@ -475,7 +470,7 @@ openExercise = function (ex) {
     }
   }
   const guide = document.getElementById('modalGuide');
-  guide.textContent = 'Hareketi kontrollü ve ağrısız aralıkta yapın. Nefesinizi tutmayın; yükü formunuzu koruyabileceğiniz seviyede seçin. Ağrı hissederseniz durun. Görselleri hareketin adıyla karşılaştırın; benzer bir varyasyon gösteriyor olabilir.';
+  guide.textContent = 'Hareketi kontrollü ve ağrısız aralıkta yapın. Nefesinizi tutmayın; yükü formunuzu koruyabileceğiniz seviyede seçin. Ağrı hissederseniz durun. Görseller benzer bir varyasyon gösterebilir; iki pozisyon arasındaki geçiş gerçek hareketi göstermez.';
 };
 document.getElementById('saveVideo').onclick = () => {
   if (!modalEx) return;

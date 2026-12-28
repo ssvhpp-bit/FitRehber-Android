@@ -12,6 +12,7 @@
   const sessionKey = 'fitrehber_cloud_session';
   let nextId = 0;
   const pending = new Map();
+  const signedImages = new Map();
 
   window.fitRehberCloudResponse = (id, response) => {
     const request = pending.get(id);
@@ -168,6 +169,7 @@
         expires_at: Math.floor(Date.now() / 1000) + expiresIn,
         user
       };
+      signedImages.clear();
       saveSession(value);
       return value;
     },
@@ -177,6 +179,7 @@
         body: JSON.stringify({email, password}),
         public: true
       });
+      signedImages.clear();
       saveSession(value);
       return value;
     },
@@ -184,6 +187,7 @@
       try {
         if (session()?.access_token) await request('/auth/v1/logout', {method: 'POST'});
       } finally {
+        signedImages.clear();
         saveSession(null);
       }
     },
@@ -240,8 +244,28 @@
       });
       return `${config.url}/storage/v1/object/public/community-media/${path}`;
     },
+    async imageUrl(storedUrl) {
+      if (!storedUrl) return '';
+      const prefix = `${config.url}/storage/v1/object/public/community-media/`;
+      if (!storedUrl.startsWith(prefix)) throw new Error('Fotoğraf adresi geçersiz');
+      const path = storedUrl.slice(prefix.length);
+      if (!/^[a-zA-Z0-9/_-]+\.jpg$/.test(path) && !/^[a-zA-Z0-9/_-]+\.(png|webp)$/.test(path)) {
+        throw new Error('Fotoğraf yolu geçersiz');
+      }
+      const cached = signedImages.get(storedUrl);
+      if (cached && cached.expires > Date.now()) return cached.url;
+      const result = await request(`/storage/v1/object/sign/community-media/${path}`, {
+        method: 'POST', body: JSON.stringify({expiresIn: 60})
+      });
+      if (!result?.signedURL || !result.signedURL.startsWith('/object/sign/community-media/')) {
+        throw new Error('Fotoğraf bağlantısı alınamadı');
+      }
+      const url = `${config.url}/storage/v1${result.signedURL}`;
+      signedImages.set(storedUrl, {url, expires: Date.now() + 30_000});
+      return url;
+    },
     posts() {
-      return request('/rest/v1/posts?select=id,author_id,body,image_url,created_at,profiles(username,first_name,last_name,display_name,avatar_url)&order=created_at.desc&limit=30');
+      return request('/rest/v1/posts?select=id,author_id,body,image_url,created_at,profiles(username,first_name,last_name,display_name,avatar_url),post_likes(user_id)&order=created_at.desc&limit=30');
     },
     createPost(value) {
       return request('/rest/v1/posts', {
@@ -250,6 +274,20 @@
     },
     deletePost(id) {
       return request(`/rest/v1/posts?id=eq.${encode(id)}`, {method: 'DELETE'});
+    },
+    editPost(id, body) {
+      return request('/rest/v1/rpc/edit_own_post', {
+        method: 'POST',
+        body: JSON.stringify({p_post_id: id, p_body: body})
+      });
+    },
+    likePost(id) {
+      return request('/rest/v1/post_likes', {
+        ...json('POST', {post_id: id, user_id: session().user.id}, 'resolution=ignore-duplicates')
+      });
+    },
+    unlikePost(id) {
+      return request(`/rest/v1/post_likes?post_id=eq.${encode(id)}&user_id=eq.${encode(session().user.id)}`, {method: 'DELETE'});
     },
     comments(postId) {
       return request(`/rest/v1/comments?select=id,post_id,author_id,body,created_at,profiles(username,first_name,last_name,display_name,avatar_url)&post_id=eq.${encode(postId)}&order=created_at.asc&limit=50`);
@@ -261,6 +299,69 @@
     },
     deleteComment(id) {
       return request(`/rest/v1/comments?id=eq.${encode(id)}`, {method: 'DELETE'});
+    },
+    friendships() {
+      const id = encode(session().user.id);
+      return request(`/rest/v1/friendships?select=id,requester_id,recipient_id,status,requester:profiles!friendships_requester_id_fkey(id,username,first_name,last_name,display_name,avatar_url),recipient:profiles!friendships_recipient_id_fkey(id,username,first_name,last_name,display_name,avatar_url)&or=(requester_id.eq.${id},recipient_id.eq.${id})&order=created_at.desc`);
+    },
+    searchProfiles(query) {
+      return request('/rest/v1/rpc/social_search', {method: 'POST', body: JSON.stringify({p_query: query})});
+    },
+    followUser(id) {
+      return request('/rest/v1/rpc/social_follow', {method: 'POST', body: JSON.stringify({p_target: id})});
+    },
+    follows() {
+      return request('/rest/v1/rpc/social_follow_list', {method: 'POST', body: '{}'});
+    },
+    approveFollow(id) {
+      return request('/rest/v1/rpc/social_approve_follow', {method: 'POST', body: JSON.stringify({p_follower: id})});
+    },
+    removeFollow(followerId, followedId) {
+      return request(`/rest/v1/social_follows?follower_id=eq.${encode(followerId)}&followed_id=eq.${encode(followedId)}`, {method: 'DELETE'});
+    },
+    setPrivate(isPrivate) {
+      return request('/rest/v1/rpc/social_set_private', {method: 'POST', body: JSON.stringify({p_private: isPrivate})});
+    },
+    requestFriend(userId) {
+      return request('/rest/v1/friendships', json('POST', {
+        requester_id: session().user.id, recipient_id: userId
+      }));
+    },
+    acceptFriend(id) {
+      return request('/rest/v1/rpc/accept_friend_request', {
+        method: 'POST', body: JSON.stringify({p_id: id})
+      });
+    },
+    removeFriend(id) {
+      return request(`/rest/v1/friendships?id=eq.${encode(id)}`, {method: 'DELETE'});
+    },
+    messages(userId) {
+      const me = encode(session().user.id);
+      const other = encode(userId);
+      return request(`/rest/v1/direct_messages?select=id,sender_id,recipient_id,body,created_at&or=(and(sender_id.eq.${me},recipient_id.eq.${other}),and(sender_id.eq.${other},recipient_id.eq.${me}))&order=created_at.desc&limit=100`);
+    },
+    sendMessage(userId, body) {
+      return request('/rest/v1/direct_messages', json('POST', {
+        sender_id: session().user.id, recipient_id: userId, body
+      }));
+    },
+    deleteMessage(id) {
+      return request(`/rest/v1/direct_messages?id=eq.${encode(id)}`, {method: 'DELETE'});
+    },
+    heartbeat() {
+      return request('/rest/v1/rpc/social_heartbeat', {method: 'POST', body: '{}'});
+    },
+    presence() {
+      return request('/rest/v1/social_presence?select=user_id,last_seen');
+    },
+    clearPresence() {
+      return request(`/rest/v1/social_presence?user_id=eq.${encode(session().user.id)}`, {method: 'DELETE'});
+    },
+    notifications() {
+      return request('/rest/v1/social_notifications?select=id,kind,created_at,profiles!social_notifications_actor_id_fkey(username,first_name,last_name,display_name,avatar_url)&order=created_at.desc&limit=50');
+    },
+    deleteNotification(id) {
+      return request(`/rest/v1/social_notifications?id=eq.${encode(id)}`, {method: 'DELETE'});
     },
     blockUser(userId) {
       return request('/rest/v1/user_blocks', {

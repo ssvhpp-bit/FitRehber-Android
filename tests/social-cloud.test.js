@@ -1,0 +1,55 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+async function main() {
+  const requests = [];
+  const storage = new Map([['fitrehber_cloud_session', JSON.stringify({
+    access_token: 'access', refresh_token: 'refresh', user: {id: 'user-id'}
+  })]]);
+  const window = {};
+  const bridge = {
+    config: () => JSON.stringify({url: 'https://example.test', publishableKey: 'key'}),
+    request(id, method, path, token, body) {
+      requests.push({method, path, token, body});
+      let response = null;
+      if (path.startsWith('/storage/v1/object/sign/')) {
+        response = {signedURL: '/object/sign/community-media/user-id/photo.jpg?token=short'};
+      } else if (path === '/rest/v1/rpc/social_follow') response = 'pending';
+      queueMicrotask(() => window.fitRehberCloudResponse(id, JSON.stringify({
+        status: 200, body: JSON.stringify(response)
+      })));
+    }
+  };
+  window.FitRehberApi = bridge;
+  const context = {
+    window, console, URL, URLSearchParams, setTimeout, clearTimeout,
+    localStorage: {
+      getItem: key => storage.get(key) || null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: key => storage.delete(key)
+    }
+  };
+  vm.runInNewContext(fs.readFileSync('app/src/main/assets/supabase.js', 'utf8'), context);
+  const cloud = window.FitRehberCloud;
+  const original = 'https://example.test/storage/v1/object/public/community-media/user-id/photo.jpg';
+  assert.equal(await cloud.imageUrl(original), 'https://example.test/storage/v1/object/sign/community-media/user-id/photo.jpg?token=short');
+  await cloud.imageUrl(original);
+  assert.equal(requests.filter(item => item.path.startsWith('/storage/v1/object/sign/')).length, 1);
+  await assert.rejects(cloud.imageUrl('https://other.test/photo.jpg'), /geçersiz/);
+  await assert.rejects(cloud.imageUrl('https://example.test/storage/v1/object/public/community-media/../photo.jpg'), /geçersiz/);
+  assert.equal(await cloud.followUser('other-id'), 'pending');
+  assert.deepEqual(JSON.parse(requests.at(-1).body), {p_target: 'other-id'});
+  await cloud.signOut();
+  storage.set('fitrehber_cloud_session', JSON.stringify({access_token: 'new', refresh_token: 'new', user: {id: 'new-user'}}));
+  await cloud.imageUrl(original);
+  assert.equal(requests.filter(item => item.path.startsWith('/storage/v1/object/sign/')).length, 2);
+  assert.equal(requests.at(-1).token, 'new');
+}
+
+main().then(() => console.log('Social cloud tests passed'), error => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b0f19">
-<link rel="icon" href="fitr-logo.svg" type="image/svg+xml">
+<link rel="icon" href="fitcrew-icon.png" type="image/png">
 <title>FitCrew</title>
 <style>
 :root{color-scheme:dark;--bg:#0b0f19;--surface:#131926;--surface2:#1c2538;--border:#2a354d;--text:#f3f6fc;--muted:#9aa7bd;--blue:#3b82f6;--green:#10b981}
@@ -43,7 +43,7 @@
 </style>
 </head>
 <body><div class="shell">
-<header class="header"><div class="brand"><img src="fitr-logo.svg" alt="FitCrew antrenman simgesi"><div class="header-title">Fit<strong>Crew</strong><div class="sub">Antrenman · Program · Gelişim</div></div></div><div class="header-actions"><button id="themeToggle" class="smallbtn" type="button" aria-label="Açık temaya geç">☀</button><button id="settingsButton" class="smallbtn" type="button" data-view="settings" aria-label="Ayarlar">⚙</button></div></header>
+<header class="header"><div class="brand"><img src="fitcrew-icon.png" alt="FitCrew uygulama simgesi"><div class="header-title">Fit<strong>Crew</strong><div class="sub">Antrenman · Program · Gelişim</div></div></div><div class="header-actions"><button id="themeToggle" class="smallbtn" type="button" aria-label="Açık temaya geç">☀</button><button id="settingsButton" class="smallbtn" type="button" data-view="settings" aria-label="Ayarlar">⚙</button></div></header>
 <main id="program" class="view active"><div id="programTabs" class="program-tabs"></div><div id="days" class="days"></div><details id="programTools" class="panel program-tools"><summary>＋ Program ve gün düzenle</summary><div class="panel"><b>Yeni program sekmesi ekle</b><input id="programName" placeholder="Örn: Program 3"><button id="createProgram" class="primary">Program oluştur</button></div><div class="panel"><b>Yeni gün ekle</b><input id="dayName" placeholder="Örn: Bacak & Karın"><button id="createDay" class="primary">Günü oluştur</button></div><div class="panel"><b>Programa hareket ekle</b><select id="exerciseSelect"></select><select id="daySelect"></select><button id="quickAdd" class="primary">Ekle</button></div></details><div class="card"><div class="row"><b id="dayTitle">Programım</b><span id="progressText" class="muted">0 / 0 set</span></div><div class="progress"><i id="progress"></i></div><button id="clear" class="smallbtn" style="margin-top:9px">Tikleri temizle</button></div><div id="workout"></div></main>
 <section id="library" class="view"><input id="search" class="search" placeholder="Hareket, kas veya ekipman ara"><div id="categories" class="filters"></div><div id="libraryOptions"></div><div id="count" class="muted"></div><div id="catalog"></div></section>
 <section id="settings" class="view"><h2>Ayarlar</h2><div id="accountSettings"></div><div id="backupArea"></div><div class="panel"><button id="reset" class="danger" style="width:100%">Varsayılanlara sıfırla</button></div></section>

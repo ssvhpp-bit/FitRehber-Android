@@ -556,9 +556,13 @@
     const header = node('div', 'social-topbar');
     const top = node('div', 'cloud-row');
     if (socialView === 'messages') header.classList.add('social-messages-topbar');
-    const titles = {feed: 'FitCrew', nearby: 'Yakındakiler', friends: 'Arkadaşlar', messages: 'Mesajlar', notifications: 'Bildirimler', profile: 'Profilim'};
+    const titles = {feed: 'FitCrew', nearby: 'Çevre', friends: 'Arkadaşlar', messages: 'Mesajlar', notifications: 'Bildirimler', profile: 'Profilim', settings: 'Ayarlar'};
     const title = node('b', socialView === 'feed' ? 'social-brand cloud-grow' : 'social-page-title cloud-grow', titles[socialView] || 'FitCrew');
     const viewContent = node('main', 'social-body');
+    const sportsReturn = button('←', () => document.querySelector('[data-view="program"]').click(), 'cloud-icon social-sports-return');
+    sportsReturn.setAttribute('aria-label', 'Spor uygulamasına dön');
+    sportsReturn.title = 'Spor uygulamasına dön';
+    top.append(sportsReturn);
     top.append(title);
     if (socialView === 'feed') {
       const notificationButton = button('🔔', () => {
@@ -575,7 +579,10 @@
     }
     if (socialView === 'profile') {
       const accountActions = node('div', 'social-account-actions');
-      const settings = button('⚙', () => document.getElementById('settingsButton').click(), 'cloud-icon social-profile-settings');
+      const settings = button('⚙', () => {
+        socialView = 'settings';
+        renderSocial();
+      }, 'cloud-icon social-profile-settings');
       settings.setAttribute('aria-label', 'Uygulama ayarlarını aç');
       accountActions.append(settings);
       top.append(accountActions);
@@ -622,6 +629,14 @@
     }
     if (socialView === 'nearby') {
       await renderNearby(viewContent);
+      return;
+    }
+    if (socialView === 'settings') {
+      if (typeof window.fitRehberRenderAccountSettings === 'function') {
+        await window.fitRehberRenderAccountSettings(viewContent);
+      } else {
+        showMessage(viewContent, 'Sosyal hesap ayarları yüklenemedi.', true);
+      }
       return;
     }
 

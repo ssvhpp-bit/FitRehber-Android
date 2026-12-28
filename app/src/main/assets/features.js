@@ -641,9 +641,9 @@ function renderMeasurements() {
 }
 document.querySelector('[data-view="measurements"]').addEventListener('click', renderMeasurements);
 
-const backupPanel = document.createElement('div');
+const backupPanel = document.createElement('details');
 backupPanel.className = 'panel';
-const backupTitle = document.createElement('b'); backupTitle.textContent = 'Yedekleme';
+const backupTitle = document.createElement('summary'); backupTitle.textContent = 'Yedekleme';
 const exportButton = document.createElement('button'); exportButton.className = 'smallbtn'; exportButton.textContent = 'Yedeği dışa aktar';
 const importButton = document.createElement('button'); importButton.className = 'smallbtn'; importButton.textContent = 'Yedeği geri yükle';
 const fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.accept = 'application/json,.json'; fileInput.hidden = true;
@@ -652,16 +652,17 @@ backupButtons.append(exportButton, importButton);
 backupPanel.append(backupTitle, backupButtons, fileInput);
 document.getElementById('backupArea').append(backupPanel);
 let accountSettingsRender = 0;
-async function renderAccountSettings() {
+async function renderAccountSettings(targetArea = null) {
   const renderId = ++accountSettingsRender;
-  const area = document.getElementById('accountSettings');
+  const area = targetArea || document.getElementById('accountSettings');
   const cloud = window.FitRehberCloud;
   const user = cloud?.user;
   area.replaceChildren();
 
-  const accountPanel = document.createElement('div');
+  const accountPanel = document.createElement('details');
   accountPanel.className = 'panel';
-  const accountTitle = document.createElement('b');
+  accountPanel.open = true;
+  const accountTitle = document.createElement('summary');
   accountTitle.textContent = 'Hesap ve güvenlik';
   accountPanel.append(accountTitle);
   if (!user) {
@@ -695,9 +696,9 @@ async function renderAccountSettings() {
     accountPanel.append(email, signOut);
     area.append(accountPanel);
 
-    const passwordPanel = document.createElement('div');
+    const passwordPanel = document.createElement('details');
     passwordPanel.className = 'panel';
-    const passwordTitle = document.createElement('b');
+    const passwordTitle = document.createElement('summary');
     passwordTitle.textContent = 'Şifre değiştir';
     const passwordForm = document.createElement('form');
     const newPassword = document.createElement('input');
@@ -737,9 +738,9 @@ async function renderAccountSettings() {
       }
     };
 
-    const privacyPanel = document.createElement('div');
+    const privacyPanel = document.createElement('details');
     privacyPanel.className = 'panel';
-    const privacyTitle = document.createElement('b');
+    const privacyTitle = document.createElement('summary');
     privacyTitle.textContent = 'Gizlilik';
     privacyPanel.append(privacyTitle);
     area.append(privacyPanel);
@@ -778,9 +779,9 @@ async function renderAccountSettings() {
       privacyPanel.append(message);
     }
 
-    const hiddenChatsPanel = document.createElement('div');
+    const hiddenChatsPanel = document.createElement('details');
     hiddenChatsPanel.className = 'panel';
-    const hiddenChatsTitle = document.createElement('b');
+    const hiddenChatsTitle = document.createElement('summary');
     hiddenChatsTitle.textContent = 'Gizli sohbet kodu';
     const hiddenChatsHint = document.createElement('p');
     hiddenChatsHint.className = 'muted';
@@ -878,9 +879,9 @@ async function renderAccountSettings() {
     }
   }
 
-  const appearancePanel = document.createElement('div');
+  const appearancePanel = document.createElement('details');
   appearancePanel.className = 'panel';
-  const appearanceTitle = document.createElement('b');
+  const appearanceTitle = document.createElement('summary');
   appearanceTitle.textContent = 'Görünüm';
   const themeButton = document.createElement('button');
   themeButton.className = 'smallbtn';
@@ -899,6 +900,7 @@ document.querySelectorAll('.tabs button').forEach(button => button.addEventListe
   if (button.dataset.view === 'settings') renderAccountSettings();
 }));
 document.getElementById('settingsButton').addEventListener('click', renderAccountSettings);
+window.fitRehberRenderAccountSettings = renderAccountSettings;
 exportButton.onclick = () => {
   const data = JSON.stringify({format: 'fitrehber-backup', version: 1, state});
   if (window.FitRehberBackup) window.FitRehberBackup.exportBackup(data);

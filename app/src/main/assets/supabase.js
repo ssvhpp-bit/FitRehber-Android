@@ -307,7 +307,7 @@
     },
     posts(authorIds = null) {
       const filter = authorIds ? `&author_id=in.(${authorIds.map(encode).join(',')})` : '';
-      return request(`/rest/v1/posts?select=id,author_id,body,image_url,created_at,tag,visibility,comments_enabled,is_pinned,profiles(username,first_name,last_name,display_name,avatar_url),post_likes(user_id)&order=is_pinned.desc,created_at.desc&limit=50${filter}`);
+      return request(`/rest/v1/posts?select=id,author_id,body,image_url,created_at,tag,visibility,comments_enabled,is_pinned,profiles!posts_author_id_fkey(username,first_name,last_name,display_name,avatar_url),post_likes(user_id)&order=is_pinned.desc,created_at.desc&limit=50${filter}`);
     },
     createPost(value) {
       return request('/rest/v1/posts', {

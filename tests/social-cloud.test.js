@@ -46,6 +46,8 @@ async function main() {
   await assert.rejects(cloud.imageUrl('https://example.test/storage/v1/object/public/community-media/../photo.jpg'), /geçersiz/);
   assert.equal(await cloud.followUser('other-id'), 'pending');
   assert.deepEqual(JSON.parse(requests.at(-1).body), {p_target: 'other-id'});
+  await cloud.posts(['author-id']);
+  assert.match(requests.at(-1).path, /profiles!posts_author_id_fkey/);
   await cloud.requestMessage('other-id', 'Merhaba');
   assert.equal(requests.at(-1).path, '/rest/v1/rpc/request_social_message');
   assert.deepEqual(JSON.parse(requests.at(-1).body), {p_recipient: 'other-id', p_body: 'Merhaba'});

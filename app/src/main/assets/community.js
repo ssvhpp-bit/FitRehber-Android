@@ -44,6 +44,7 @@
   #social .social-brand{font-family:Georgia,'Times New Roman',serif;font-size:25px;font-weight:700;letter-spacing:-.7px;color:#151515}
   #social .social-page-title{font-size:18px;font-weight:700;color:#151515}
   #social .social-topbar .smallbtn{background:transparent;border:0;color:#333}
+  #social .social-topbar>.cloud-row{width:100%}
   #social .social-notification-button{position:relative;flex:none;width:38px;height:38px;font-size:23px}
   #social .notification-badge{position:absolute;top:-2px;left:-2px;min-width:17px;height:17px;padding:0 4px;border-radius:10px;background:#d93025;color:#fff;font-size:10px;line-height:17px;text-align:center;opacity:1;transition:opacity .45s ease,transform .45s ease;transform:scale(1)}
   #social .notification-badge.is-fading{opacity:0;transform:scale(.75);pointer-events:none}

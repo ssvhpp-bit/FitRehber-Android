@@ -35,6 +35,8 @@ Open this project in Android Studio or run `./gradlew assembleRelease` with Andr
 
 GitHub Actions now fails instead of producing an APK with a temporary debug key when signing secrets are absent. Configure `FITREHBER_KEYSTORE_BASE64` (base64-encoded keystore), `FITREHBER_KEYSTORE_PASSWORD`, `FITREHBER_KEY_ALIAS`, and `FITREHBER_KEY_PASSWORD` as GitHub Actions secrets. Never commit or cache a signing key. Keep a secure offline backup: losing the key prevents signing compatible app updates.
 
+For testing only, manually dispatch the workflow with `test_debug` enabled. Its artifact is explicitly labeled `TEST-DEBUG`; each runner may use a different key, so these APKs cannot be assumed to update previous or future installations and must not be used as stable releases.
+
 The installed v1.0.14 test APK was signed by a temporary CI debug key whose private key is unavailable. Android cannot install a differently signed APK over it, so export a JSON backup, uninstall that old APK once, and install the new stable-key APK. After that one-time change, future APKs signed with the same stored release key update in place. The signing key is not recoverable from the APK's public certificate.
 
 ## Install

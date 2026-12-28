@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      test_debug:
+        description: "Build a temporary debug APK for testing only"
+        type: boolean
+        default: false
   release:
     types: [published]
 
@@ -26,6 +31,7 @@ jobs:
         with:
           gradle-version: "8.13"
       - name: Restore release signing key from secrets
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.test_debug }}
         env:
           SIGNING_KEY: ${{ secrets.FITREHBER_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.FITREHBER_KEYSTORE_PASSWORD }}
@@ -40,6 +46,14 @@ jobs:
           printf '%s' "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/fitcrew-release.p12"
           echo "APK_FILE=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_ENV"
           echo "BUILD_TASK=assembleRelease" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=FitCrew-Android" >> "$GITHUB_ENV"
+      - name: Select temporary test APK
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_debug }}
+        run: |
+          echo "::warning::This APK uses a temporary debug key and is not compatible with stable release updates."
+          echo "APK_FILE=app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+          echo "BUILD_TASK=assembleDebug" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=FitCrew-Android-TEST-DEBUG" >> "$GITHUB_ENV"
       - name: Install Android SDK
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Build installable APK
@@ -58,7 +72,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FitCrew-Android
+          name: ${{ env.ARTIFACT_NAME }}
           path: ${{ env.APK_FILE }}
           if-no-files-found: error
       - name: Attach APK to published release
